@@ -1,0 +1,88 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="YunoPDF.Views.BrushSettingsWindow"
+        Title="笔刷设置"
+        Width="420" Height="640"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="Transparent"
+        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="BorderOnly"
+        FontFamily="{StaticResource UiFont}">
+
+  <Border Classes="popover" CornerRadius="24" Margin="10">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <!-- 标题 -->
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4,0,0,2">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Name="TitleGlyph" Classes="glyph" FontSize="18" />
+          <TextBlock Name="TitleText" Classes="title" FontSize="17" />
+        </StackPanel>
+        <Button Grid.Column="1" Name="CloseButton" Classes="tool" Width="44" Height="44"
+                MinWidth="44" MinHeight="44" Padding="0">
+          <TextBlock Classes="glyph" Text="&#xE711;" FontSize="14" />
+        </Button>
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Margin="0,10,0,0">
+        <StackPanel Spacing="18">
+          <!-- 实时预览 -->
+          <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="16" Height="120"
+                  Name="PreviewHost">
+            <Grid>
+              <TextBlock Text="永 和 九 年" FontSize="30" Opacity="0.30" HorizontalAlignment="Center"
+                         VerticalAlignment="Center" FontWeight="Light" Name="PreviewText" />
+              <Canvas Name="PreviewCanvas" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+            </Grid>
+          </Border>
+
+          <!-- 颜色 -->
+          <StackPanel Spacing="10">
+            <TextBlock Classes="label" Text="颜色" FontWeight="SemiBold" />
+            <WrapPanel Name="SwatchPanel" Orientation="Horizontal" />
+          </StackPanel>
+
+          <!-- 粗细 -->
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label" Text="粗细" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Name="WidthLabel" Classes="label" />
+            </Grid>
+            <Slider Name="WidthSlider" Classes="brush" Minimum="0.5" Maximum="20" />
+            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,4,0,0">
+              <Button Name="WidthFine" Classes="key" Content="0.5" FontSize="13" MinWidth="52" MinHeight="40" />
+              <Button Name="WidthNormal" Classes="key" Content="2" FontSize="13" MinWidth="52" MinHeight="40" />
+              <Button Name="WidthBold" Classes="key" Content="5" FontSize="13" MinWidth="52" MinHeight="40" />
+              <Button Name="WidthHeavy" Classes="key" Content="12" FontSize="13" MinWidth="52" MinHeight="40" />
+            </StackPanel>
+          </StackPanel>
+
+          <!-- 荧光笔专属：不透明度 / 混合模式 / 仅在文字下方 -->
+          <StackPanel Name="HighlighterSection" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label" Text="不透明度" FontWeight="SemiBold" />
+              <TextBlock Grid.Column="1" Name="OpacityLabel" Classes="label" />
+            </Grid>
+            <Slider Name="OpacitySlider" Classes="brush" Minimum="0.1" Maximum="1.0" />
+
+            <TextBlock Classes="label" Text="混合模式" FontWeight="SemiBold" Margin="0,8,0,0" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <RadioButton Name="BlendMultiply" Content="正片叠底" GroupName="blend" />
+              <RadioButton Name="BlendOverlay" Content="叠加" GroupName="blend" />
+              <RadioButton Name="BlendNormal" Content="普通" GroupName="blend" />
+            </StackPanel>
+
+            <CheckBox Name="TextMaskCheck" Content="仅高亮文字下方（不越过行间距）" Margin="0,6,0,0" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <Button Grid.Row="2" Name="DoneButton" Content="完成" HorizontalAlignment="Stretch"
+              MinHeight="52" Margin="0,16,0,0" CornerRadius="14"
+              Background="{DynamicResource AccentBrush}" Foreground="White" FontSize="14" />
+    </Grid>
+  </Border>
+</Window>
