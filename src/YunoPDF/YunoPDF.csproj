@@ -1,0 +1,119 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+    <AssemblyName>YunoPDF</AssemblyName>
+    <RootNamespace>YunoPDF</RootNamespace>
+    <ApplicationTitle>YunoPDF</ApplicationTitle>
+    <Version>1.0.3</Version>
+    <FileVersion>1.0.3.0</FileVersion>
+    <Product>YunoPDF</Product>
+    <!-- SmartScreen / 文件属性里显示的"发布者"来自这些字段。
+         注意：这只改变 exe 的版本资源，不能替代代码签名证书——
+         SmartScreen 判定依据是 Authenticode 签名与下载信誉，未签名的 exe 一律提示"未知发布者"。 -->
+    <Company>Arale</Company>
+    <Authors>Arale</Authors>
+    <Copyright>Copyright © 2026 Arale</Copyright>
+    <Description>YunoPDF — 触屏优先的 PDF 阅读与批注工具</Description>
+    <Trademark>YunoPDF</Trademark>
+
+    <!-- Windows 触屏平台目标 -->
+    <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+
+    <!-- 离线构建：只从工作区内的本地 folder feed 还原 -->
+    <RestorePackagesPath>$(MSBuildThisFileDirectory)..\..\packages</RestorePackagesPath>
+    <RestoreNoHttpCache>true</RestoreNoHttpCache>
+
+    <!-- 发布为单文件 exe 时的默认行为（命令行可覆盖） -->
+    <PublishSingleFile Condition="'$(PublishSingleFile)' == ''">false</PublishSingleFile>
+    <SelfContained Condition="'$(SelfContained)' == ''">false</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <SatelliteResourceLanguages>zh-Hans;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\**" />
+    <!-- 许可文本随程序集内嵌：单文件发布时首次运行释放到 %LOCALAPPDATA%，
+         既保证"分发物只有 exe"，又不违反开源许可的随附要求 -->
+    <AvaloniaResource Include="Resources\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- PDF 文件关联图标：注册表 DefaultIcon 指向这个文件，而不是 exe 里的图标序号
+         （exe 只内嵌了应用图标；单独文件更直观，也便于用户替换品牌图标） -->
+    <!-- 非单文件发布时把图标与许可放到 exe 旁边；单文件发布时从内嵌资源释放 -->
+    <None Include="Assets\PdfDocument.ico" Link="PdfDocument.ico"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Condition="'$(PublishSingleFile)' != 'true'" />
+    <None Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Condition="'$(PublishSingleFile)' != 'true'" />
+    <None Include="..\..\LICENSE" Link="LICENSE"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          Condition="'$(PublishSingleFile)' != 'true'" />
+  </ItemGroup>
+
+  <!-- 单文件发布时的许可文件归一化。
+       PDFiumCore 包在 runtimes\win-x64\native\ 下带了一份 PDFium 的 BSD-3 LICENSE，
+       单文件发布会把原生目录里的非程序集文件提升到输出根目录，正好占住 LICENSE 这个名字，
+       结果我们自己的 MIT LICENSE 反而没出现在分发包里（用户看到的 LICENSE 是 PDFium 的）。
+       这里在发布后做一次归一化：
+         1) 根目录那份若是 PDFium 的，改名为 LICENSE-PDFium.txt 保留
+            （BSD-3 要求二进制分发时随附许可原文，不能直接删）；
+         2) 把仓库根的 MIT LICENSE 放回 LICENSE；
+         3) 顺带补一份 THIRD-PARTY-NOTICES.txt，让离线分发也满足全部署名要求。 -->
+  <Target Name="NormalizePublishLicenses" AfterTargets="Publish"
+          Condition="'$(PublishSingleFile)' == 'true'">
+    <PropertyGroup>
+      <_PubDir Condition="!HasTrailingSlash('$(PublishDir)')">$(PublishDir)\</_PubDir>
+      <_PubDir Condition="HasTrailingSlash('$(PublishDir)')">$(PublishDir)</_PubDir>
+      <_PubLicense>$(_PubDir)LICENSE</_PubLicense>
+    </PropertyGroup>
+
+    <Move SourceFiles="$(_PubLicense)" DestinationFiles="$(_PubDir)LICENSE-PDFium.txt"
+          Condition="Exists('$(_PubLicense)') And $([System.IO.File]::ReadAllText('$(_PubLicense)').Contains('PDFium Authors'))" />
+
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\LICENSE"
+          DestinationFiles="$(_PubLicense)" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\THIRD-PARTY-NOTICES.txt"
+          DestinationFiles="$(_PubDir)THIRD-PARTY-NOTICES.txt" />
+  </Target>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="RepositoryUrl" Value="https://github.com/yunopdf/yunopdf" />
+    <AssemblyMetadata Include="License" Value="MIT (application code); third-party notices bundled" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Desktop" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.3.23" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.3.23" />
+    <PackageReference Condition="'$(Configuration)'=='Debug'" Include="Avalonia.Diagnostics" Version="11.3.23" />
+
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+
+    <!-- PDF 引擎：PDFium（BSD-3）的 .NET 绑定 + 原生二进制 -->
+    <PackageReference Include="PDFiumCore" Version="4688.0.0" />
+
+    <!-- 与 Avalonia.Skia 11.3 内部一致的 SkiaSharp 版本，避免双版本冲突 -->
+    <PackageReference Include="SkiaSharp" Version="2.88.9" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="2.88.9" />
+  </ItemGroup>
+
+</Project>
