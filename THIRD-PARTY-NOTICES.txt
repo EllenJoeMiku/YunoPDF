@@ -1,0 +1,123 @@
+YunoPDF — THIRD-PARTY NOTICES
+=============================
+
+YunoPDF 应用本体的源代码以 MIT 许可发布（见 LICENSE）。
+本文件列出随安装包分发的第三方组件及其许可全文摘要。
+
+分发合规要点（必读）
+--------------------
+本程序以二进制形式分发，按照各开源许可的要求，以下版权声明、条件与免责声明
+必须随二进制一同提供（即保留本文件）。修改或删除本文件会导致许可违约。
+
+---------------------------------------------------------------------------
+1. Avalonia UI / Avalonia.Skia 11.3.23 — MIT
+   Copyright (c) AvaloniaUI OÜ
+   https://github.com/AvaloniaUI/Avalonia/blob/11.3.0/licence.md
+
+2. CommunityToolkit.Mvvm 8.4.2 — MIT
+   Copyright (c) .NET Foundation and Contributors
+   https://github.com/CommunityToolkit/dotnet/blob/main/License.md
+
+3. SkiaSharp 2.88.9（托管封装）— MIT
+   Copyright (c) 2015-2016 Xamarin, Inc.
+   Copyright (c) 2017-2018 Microsoft Corporation
+   https://github.com/mono/SkiaSharp/blob/main/LICENSE.md
+
+4. Skia（内嵌于 SkiaSharp 原生库）— BSD-3-Clause
+   Copyright (c) 2011 Google Inc. All rights reserved.
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+
+      * Redistributions of source code must retain the above copyright notice,
+        this list of conditions and the following disclaimer.
+      * Redistributions in binary form must reproduce the above copyright notice,
+        this list of conditions and the following disclaimer in the documentation
+        and/or other materials provided with the distribution.
+      * Neither the name of Google Inc. nor the names of its contributors may be
+        used to endorse or promote products derived from this software without
+        specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+   IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+   ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE
+   LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+   CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+   SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+   INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+   CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+   ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+   POSSIBILITY OF SUCH DAMAGE.
+
+5. HarfBuzzSharp 8.3.1.1（托管封装）— MIT
+   Copyright (c) 2015-2016 Xamarin, Inc.
+   Copyright (c) 2017-2018 Microsoft Corporation
+   https://github.com/mono/HarfBuzzSharp/blob/main/LICENSE.md
+
+6. HarfBuzz（内嵌）— MIT ("Old MIT")
+   Copyright © 2010-2022 Google, Inc.
+   Copyright © 2015-2020 Ebrahim Byagowi
+   Copyright © 2019,2020 Facebook, Inc.
+   Copyright © 2012,2015 Mozilla Foundation
+   Copyright © 2011 Codethink Limited
+   Copyright © 2008,2010 Nokia Corporation and/or its subsidiary(-ies)
+   Copyright © 2009 Keith Stribley
+   Copyright © 2010 Jonathan Kew
+   Copyright © 2013 Google, Inc.
+   https://github.com/harfbuzz/harfbuzz/blob/main/COPYING
+
+7. PDFium（Google）— BSD-3-Clause（附带 Apache-2.0 段落，针对部分第三方代码）
+   Copyright 2014 The PDFium Authors
+   https://pdfium.googlesource.com/pdfium/+/refs/heads/main/LICENSE
+
+   Redistribution and use in source and binary forms, with or without
+   modification, are permitted provided that the following conditions are met:
+
+      * Redistributions of source code must retain the above copyright notice,
+        this list of conditions and the following disclaimer.
+      * Redistributions in binary form must reproduce the above copyright notice,
+        this list of conditions and the following disclaimer in the documentation
+        and/or other materials provided with the distribution.
+      * Neither the name of Google Inc. nor the names of its contributors may be
+        used to endorse or promote products derived from this software without
+        specific prior written permission.
+
+   THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+   AND ANY EXPRESS OR IMPLIED WARRANTIES ARE DISCLAIMED. 完整免责声明见上述 URL，
+   随包的 pdfium.dll 同级目录亦附带 LICENSE 原文（PDFiumCore NuGet 包内）。
+
+8. PDFiumCore 4688.0.0（.NET P/Invoke 绑定）— Apache-2.0
+   作者：DJGosnell / Dtronix 及贡献者
+   https://github.com/Dtronix/PDFiumCore/blob/master/LICENSE
+
+9. Inter 字体（Avalonia.Fonts.Inter）— SIL Open Font License 1.1
+   Copyright (c) 2016 The Inter Project Authors
+   https://github.com/rsms/inter/blob/master/LICENSE.txt
+   注意：字体本身不是 MIT，且含"保留字体名（Reserved Font Name）"条款，
+   不得以 "Inter" 之名发布修改版本。
+
+10. Fluent UI System Icons — MIT
+    Copyright (c) 2020 Microsoft Corporation
+    https://github.com/microsoft/fluentui-system-icons/blob/main/LICENSE
+    （本程序仅取其设计语言；界面字形直接使用 Windows 系统字体，未打包图标文件）
+
+11. .NET 8 运行时 — MIT
+    Copyright (c) .NET Foundation and Contributors
+    https://github.com/dotnet/runtime/blob/main/LICENSE.TXT
+
+---------------------------------------------------------------------------
+未打包但被引用
+---------------------------------------------------------------------------
+• Segoe Fluent Icons / Segoe MDL2 Assets
+  Microsoft 专有字体，随 Windows 提供。按微软字体许可不得再分发、不得转换为
+  其他格式分发。本程序只在运行时按字体名引用用户系统上已安装的版本。
+
+---------------------------------------------------------------------------
+SkiaSharp 原生库内含的其它第三方组件
+---------------------------------------------------------------------------
+SkiaSharp 的 libSkiaSharp.dll 内嵌了 ANGLE (BSD)、libpng、libjpeg-turbo、
+FreeType (FTL/GPLv2 双许可，按 FTL 使用)、ICU、expat、etc1 (Apache-2.0)、
+gif (MPL-1.1 / GPL-2.0 / LGPL-2.1 三选一，按 MPL-1.1 使用)、DNG SDK (Adobe) 等。
+完整清单见 SkiaSharp NuGet 包内的 External-Dependency-Info.txt，
+该文件随本程序一同分发。
