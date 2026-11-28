@@ -1,0 +1,90 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="YunoPDF.Views.MoreMenuWindow"
+        Title="更多"
+        Width="320" Height="440"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="Transparent"
+        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="BorderOnly"
+        FontFamily="{StaticResource UiFont}">
+
+  <Border Classes="popover" CornerRadius="22" Margin="10">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="title" Text="更多" FontSize="17" Margin="6,2,0,10" />
+
+      <Button Name="SavePdfButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE78C;" FontSize="17" VerticalAlignment="Center" />
+          <StackPanel Spacing="2">
+            <TextBlock Text="另存为带笔迹的 PDF" FontSize="13.5" />
+            <TextBlock Text="把当前所有批注烧录进新文件" FontSize="11" Opacity="0.6" />
+          </StackPanel>
+        </StackPanel>
+      </Button>
+
+      <Button Name="OpenButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE8E5;" FontSize="17" />
+          <TextBlock Text="打开其他 PDF" FontSize="13.5" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Name="UndoButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE7A7;" FontSize="17" />
+          <TextBlock Text="撤销上一笔" FontSize="13.5" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Button Name="ClearPageButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE74D;" FontSize="17" />
+          <TextBlock Text="清除本页批注" FontSize="13.5" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Rectangle Classes="divider" Height="1" Margin="6,8" />
+
+      <Button Name="AboutButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE946;" FontSize="17" />
+          <StackPanel Spacing="2">
+            <TextBlock Text="关于 YunoPDF" FontSize="13.5" />
+            <TextBlock Text="开源组件与许可" FontSize="11" Opacity="0.6" />
+          </StackPanel>
+        </StackPanel>
+      </Button>
+
+      <Button Name="DefaultAppButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE8A7;" FontSize="17" />
+          <TextBlock Text="设为默认 PDF 阅读器…" FontSize="13.5" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+    </StackPanel>
+  </Border>
+
+  <Window.Styles>
+    <Style Selector="Button.menuitem">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="MinHeight" Value="52" />
+      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    </Style>
+    <Style Selector="Button.menuitem:pointerover">
+      <Setter Property="Background" Value="{DynamicResource HoverFillBrush}" />
+    </Style>
+    <Style Selector="Button.menuitem:pressed">
+      <Setter Property="Background" Value="{DynamicResource PressedFillBrush}" />
+      <Setter Property="RenderTransform" Value="scale(0.98)" />
+    </Style>
+  </Window.Styles>
+</Window>
