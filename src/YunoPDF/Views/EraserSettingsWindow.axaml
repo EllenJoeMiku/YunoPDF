@@ -1,0 +1,65 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="YunoPDF.Views.EraserSettingsWindow"
+        Title="橡皮设置"
+        Width="400" Height="470"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="Transparent"
+        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="BorderOnly"
+        FontFamily="{StaticResource UiFont}">
+
+  <Border Classes="popover" CornerRadius="24" Margin="10">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4,0,0,2">
+        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+          <TextBlock Classes="glyph" Text="&#xE75C;" FontSize="18" />
+          <TextBlock Classes="title" Text="橡皮设置" FontSize="17" />
+        </StackPanel>
+        <Button Grid.Column="1" Name="CloseButton" Classes="tool" Width="44" Height="44"
+                MinWidth="44" MinHeight="44" Padding="0">
+          <TextBlock Classes="glyph" Text="&#xE711;" FontSize="14" />
+        </Button>
+      </Grid>
+
+      <StackPanel Grid.Row="1" Spacing="20" Margin="0,14,0,0">
+        <!-- 预览：一个圆形示出当前橡皮直径 -->
+        <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="16" Height="128">
+          <Canvas Name="PreviewCanvas" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" />
+        </Border>
+
+        <!-- 五级粗细 -->
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="label" Text="粗细" FontWeight="SemiBold" />
+            <TextBlock Grid.Column="1" Name="SizeLabel" Classes="label" />
+          </Grid>
+
+          <!-- 五档：小→大，点击即选中；选中态用 accent 描边 -->
+          <UniformGrid Name="LevelPanel" Rows="1" Columns="5" Height="56" />
+        </StackPanel>
+
+        <!-- 清除本页：拖到底触发 -->
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="清除本页笔迹" FontWeight="SemiBold" />
+          <Grid Name="ClearTrack" Height="52">
+            <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="14" />
+            <TextBlock Name="ClearHint" Text="滑动以清除该页笔迹"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       FontSize="12.5" Opacity="0.55" IsHitTestVisible="False" />
+            <Slider Name="ClearSlider" Classes="brush" Minimum="0" Maximum="100" Value="0"
+                    Margin="6,0" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+
+      <Button Grid.Row="2" Name="DoneButton" Content="完成" HorizontalAlignment="Stretch"
+              MinHeight="52" Margin="0,16,0,0" CornerRadius="14"
+              Background="{DynamicResource AccentBrush}" Foreground="White" FontSize="14" />
+    </Grid>
+  </Border>
+</Window>
