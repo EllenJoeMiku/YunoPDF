@@ -1,0 +1,20 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    应用级样式：只放"全局微调"，组件外观见 Controls.axaml。
+  -->
+
+  <!-- 触屏上把 Fluent 的背景过渡缩短，避免"按下后颜色迟到" -->
+  <Style Selector="Button">
+    <Setter Property="Transitions">
+      <Transitions>
+        <BrushTransition Property="Background" Duration="0:0:0.08" />
+      </Transitions>
+    </Setter>
+  </Style>
+
+  <!-- 禁用 Fluent 的焦点虚线框（触屏上很吵），保留键盘可见性用 :focus-visible -->
+  <Style Selector="Button:focus /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+</Styles>
