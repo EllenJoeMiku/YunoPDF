@@ -1,0 +1,305 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:c="using:YunoPDF.Controls"
+        xmlns:vm="using:YunoPDF.ViewModels"
+        xmlns:conv="using:YunoPDF.Converters"
+        x:Class="YunoPDF.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="YunoPDF"
+        Width="1280" Height="860"
+        MinWidth="760" MinHeight="560"
+        Background="{DynamicResource ReaderBackdropBrush}"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="BorderOnly"
+        TransparencyLevelHint="None"
+        Icon="/Assets/AppIcon.ico"
+        DragDrop.AllowDrop="True"
+        FontFamily="{StaticResource UiFont}">
+
+  <Window.Resources>
+    <conv:ColorToBrushConverter x:Key="ColorToBrush" />
+    <conv:BoolInvertConverter x:Key="Not" />
+  </Window.Resources>
+
+  <!-- ══════════ 窗口级样式 ══════════ -->
+  <Window.Styles>
+    <!-- 左下 / 右下角页码胶囊 -->
+    <Style Selector="Button.pagechip">
+      <Setter Property="MinWidth" Value="92" />
+      <Setter Property="MinHeight" Value="46" />
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="CornerRadius" Value="23" />
+      <Setter Property="Background" Value="{DynamicResource ToolbarFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ToolbarStrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pagechip:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.96)" />
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    </Style>
+
+    <!-- 工具栏中间页码按钮 -->
+    <Style Selector="Button.pagenum">
+      <Setter Property="Padding" Value="16,0" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.pagenum:pointerover">
+      <Setter Property="Background" Value="{DynamicResource HoverFillBrush}" />
+    </Style>
+    <Style Selector="Button.pagenum:pressed">
+      <Setter Property="Background" Value="{DynamicResource PressedFillBrush}" />
+      <Setter Property="RenderTransform" Value="scale(0.97)" />
+    </Style>
+
+    <!-- 锁定按钮 -->
+    <Style Selector="Button.lockchip">
+      <Setter Property="MinHeight" Value="44" />
+      <Setter Property="MinWidth" Value="98" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Background" Value="{DynamicResource ToolbarFillBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource ToolbarStrokeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.lockchip:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.95)" />
+    </Style>
+    <Style Selector="Button.lockchip.unlocked">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+
+    <!-- 标题栏按钮 -->
+    <Style Selector="Button.chrome">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="Height" Value="40" />
+      <Setter Property="MinWidth" Value="46" />
+      <Setter Property="MinHeight" Value="40" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.chrome:pointerover">
+      <Setter Property="Background" Value="{DynamicResource HoverFillBrush}" />
+    </Style>
+    <Style Selector="Button.chrome.close:pointerover">
+      <Setter Property="Background" Value="{DynamicResource DangerBrush}" />
+    </Style>
+
+    <!-- 拖动中的停靠条 -->
+    <Style Selector="c|DockBarHost">
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+        </Transitions>
+      </Setter>
+    </Style>
+  </Window.Styles>
+
+  <Grid RowDefinitions="44,*">
+
+    <!-- ══════════ 自绘标题栏（沉浸式，拖拽区 44px） ══════════ -->
+    <Grid Grid.Row="0" Name="TitleBar" ColumnDefinitions="Auto,*,Auto" Background="Transparent">
+      <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                  Margin="14,0,0,0" Spacing="9">
+        <Image Source="/Assets/AppIcon.png" Width="20" Height="20" />
+        <TextBlock Text="YunoPDF" FontWeight="SemiBold" FontSize="13"
+                   Foreground="{DynamicResource TextPrimaryBrush}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding FileLabel}" FontSize="12" Opacity="0.6"
+                   Foreground="{DynamicResource TextSecondaryBrush}" VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis" MaxWidth="440" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,0,2,0">
+        <Button Name="ThemeButton" Classes="chrome" ToolTip.Tip="切换阅读背景（纸白 / 羊皮纸 / 豆沙绿 / 夜间）">
+          <TextBlock Classes="glyph" Text="&#xE706;" FontSize="15" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Button>
+        <Button Name="MinimizeButton" Classes="chrome">
+          <TextBlock Classes="glyph" Text="&#xE921;" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Button>
+        <Button Name="MaximizeButton" Classes="chrome">
+          <TextBlock Classes="glyph" Text="&#xE922;" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Button>
+        <Button Name="CloseButton" Classes="chrome close">
+          <TextBlock Classes="glyph" Text="&#xE8BB;" FontSize="12" Foreground="{DynamicResource TextSecondaryBrush}" />
+        </Button>
+      </StackPanel>
+    </Grid>
+
+    <!-- ══════════ 阅读区 ══════════ -->
+    <Grid Grid.Row="1" Name="ReaderRoot">
+      <!-- Margin 让开停靠条：底部停靠时给下边距，侧边停靠时给左右边距，
+           这样"适合页面"能按真实可用区域计算，页面不会被工具条压住 -->
+      <Border Name="ReaderHost"
+              Margin="{Binding ReaderPadding}"
+              Background="{Binding ReaderBackground, Converter={StaticResource ColorToBrush}}">
+        <c:PdfPageView Name="PageView"
+                       AnnotationMode="{Binding IsAnnotationMode}"
+                       CurrentTool="{Binding CurrentTool}"
+                       PenColor="{Binding PenColor}"
+                       PenWidth="{Binding PenWidth}"
+                       HighlighterColor="{Binding HighlighterColor}"
+                       HighlighterWidth="{Binding HighlighterWidth}"
+                       HighlighterOpacity="{Binding HighlighterOpacity}"
+                       HighlighterBlend="{Binding HighlighterBlend}"
+                       HighlighterTextMask="{Binding HighlighterTextMask}"
+                       EraserSize="{Binding EraserSize}"
+                       ReaderBackground="{Binding ReaderBackground}"
+                       PageChrome="{Binding PageChrome}"
+                       IsNightMode="{Binding IsNightMode}"
+                       PageNumber="{Binding PageNumber, Mode=TwoWay}"
+                       PageCount="{Binding PageCount}" />
+      </Border>
+
+      <!-- 空状态 -->
+      <StackPanel Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Spacing="12" IsVisible="{Binding !HasDocument}">
+        <Image Source="/Assets/PdfDocumentIcon.png" Width="128" Height="128" Opacity="0.96" />
+        <TextBlock Classes="title" HorizontalAlignment="Center" Text="打开一份 PDF 开始阅读" />
+        <TextBlock Classes="body" HorizontalAlignment="Center" MaxWidth="460" TextAlignment="Center"
+                   Text="单指上下拖动连续滚动 · 双指捏合缩放 · 双指 / 三指横滑翻页" />
+        <Button Name="OpenButton" HorizontalAlignment="Center" MinWidth="184" MinHeight="52"
+                Margin="0,4,0,0" CornerRadius="14" Background="{DynamicResource AccentBrush}"
+                Foreground="White" Padding="20,0">
+          <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+            <TextBlock Classes="glyph" Text="&#xE8E5;" FontSize="16" />
+            <TextBlock Text="打开 PDF" VerticalAlignment="Center" FontSize="14" />
+          </StackPanel>
+        </Button>
+        <TextBlock Classes="label" HorizontalAlignment="Center" Opacity="0.8"
+                   Text="也可以直接把 .pdf 拖到窗口里，或双击关联文件" />
+      </StackPanel>
+
+      <!-- 拖放提示层：文件拖到窗口上时整屏高亮（触屏少见，鼠标/触控板常用） -->
+      <Border Name="DropHint" IsVisible="False" IsHitTestVisible="False"
+              Background="#CC2F7CF6" CornerRadius="0" Margin="0">
+        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
+          <TextBlock Classes="glyph" Text="&#xE896;" FontSize="46" Foreground="White"
+                     HorizontalAlignment="Center" />
+          <TextBlock Text="松开即可打开这份 PDF" FontSize="17" FontWeight="SemiBold"
+                     Foreground="White" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Border>
+
+      <!-- 左下 / 右下角页码胶囊。
+           必须套一层带 ReaderPadding 的容器：否则停靠条在底部时胶囊会被压到工具条下面，
+           实测未套容器时 CornerLeft.tl=(16,798) 与 HorizontalBar y=776..834 重叠。 -->
+      <Grid Margin="{Binding ReaderPadding}" IsHitTestVisible="True">
+        <Button Name="CornerLeft" Classes="pagechip" HorizontalAlignment="Left" VerticalAlignment="Bottom"
+                Margin="16,0,0,16" IsVisible="{Binding HasDocument}" ToolTip.Tip="跳转到页面">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <TextBlock Classes="glyph" Text="&#xE70B;" FontSize="14" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding PageLabel}" FontSize="12.5" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+
+        <Button Name="CornerRight" Classes="pagechip" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,16,16" IsVisible="{Binding HasDocument}" ToolTip.Tip="跳转到页面">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <TextBlock Text="{Binding PageLabel}" FontSize="12.5" VerticalAlignment="Center" />
+            <TextBlock Classes="glyph" Text="&#xE70F;" FontSize="13" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </Grid>
+
+      <!-- ══════════ 工具栏（可停靠；侧边时自动竖排） ══════════ -->
+      <c:DockBarHost Name="Dock"
+                     HorizontalAlignment="{Binding DockHAlign}"
+                     VerticalAlignment="{Binding DockVAlign}"
+                     Margin="{Binding DockMargin}"
+                     IsVisible="{Binding HasDocument}"
+                     IsLocked="{Binding IsDockLocked, Mode=TwoWay}"
+                     Edge="{Binding DockEdge, Mode=TwoWay}">
+
+        <Border Classes="glass" Padding="10,7" CornerRadius="22">
+          <!-- Border 是 Decorator，只能有一个子元素；两套布局放在同一个 Panel 里切换可见性 -->
+          <Panel>
+          <!-- 底部停靠：水平布局 -->
+          <Grid Name="HorizontalBar" ColumnDefinitions="Auto,Auto,*,Auto"
+                IsVisible="{Binding !IsDockVertical}">
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="1">
+              <c:ToolButton Name="PenButton" Glyph="&#xE76D;" Caption="水性笔" ToolTip.Tip="水性笔（再点一次调整颜色与粗细）" />
+              <c:ToolButton Name="HighlighterButton" Glyph="&#xE7E6;" Caption="荧光笔" ToolTip.Tip="荧光笔（再点一次调整颜色与粗细）" />
+              <c:ToolButton Name="EraserButton" Glyph="&#xE75C;" Caption="橡皮" ToolTip.Tip="橡皮（再点一次调整粗细 / 清除本页）" />
+              <!-- 手掌张开：Fluent 里没有语义正确的字形，用内置矢量图标（与字体图标二选一） -->
+              <c:ToolButton Name="HandButton" IconData="{x:Static c:AppIcons.Hand}" Caption="拖动" ToolTip.Tip="拖动模式：单指拖动画布（再点一次回到阅读模式）" />
+            </StackPanel>
+
+            <Rectangle Grid.Column="1" Classes="divider" Width="1" Height="40" Margin="8,0"
+                       VerticalAlignment="Center" />
+
+            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center"
+                        VerticalAlignment="Center" Spacing="2">
+              <Button Name="PrevButton" Classes="tool" MinWidth="52" MinHeight="52" Padding="0"
+                      IsEnabled="{Binding CanGoPrevious}">
+                <TextBlock Classes="glyph" Text="&#xE76B;" FontSize="17" />
+              </Button>
+
+              <Button Name="PageNumberButton" Classes="pagenum" MinWidth="112" MinHeight="52"
+                      ToolTip.Tip="输入页码跳转">
+                <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+                  <TextBlock Text="{Binding PageNumber}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <TextBlock Text="/" Opacity="0.4" VerticalAlignment="Center" FontSize="14" />
+                  <TextBlock Text="{Binding PageCount}" FontSize="12.5" Opacity="0.55" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+
+              <Button Name="NextButton" Classes="tool" MinWidth="52" MinHeight="52" Padding="0"
+                      IsEnabled="{Binding CanGoNext}">
+                <TextBlock Classes="glyph" Text="&#xE76C;" FontSize="17" />
+              </Button>
+            </StackPanel>
+
+            <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
+              <c:ToolButton Name="ExportButton" Glyph="&#xE74E;" Caption="导出" ToolTip.Tip="另存为带笔迹的 PDF" />
+              <c:ToolButton Name="MoreButton" Glyph="&#xE712;" Caption="更多" ToolTip.Tip="撤销 / 清除 / 关于" />
+            </StackPanel>
+          </Grid>
+
+          <!-- 侧边停靠：垂直布局（同一批控件，仅换排列方向） -->
+          <StackPanel Name="VerticalBar" Orientation="Vertical" Spacing="6"
+                      Width="84" HorizontalAlignment="Center"
+                      Margin="6,10" IsVisible="{Binding IsDockVertical}">
+            <c:ToolButton Name="PenButtonV" Glyph="&#xE76D;" Caption="水性笔" />
+            <c:ToolButton Name="HighlighterButtonV" Glyph="&#xE7E6;" Caption="荧光笔" />
+            <c:ToolButton Name="EraserButtonV" Glyph="&#xE75C;" Caption="橡皮" />
+            <c:ToolButton Name="HandButtonV" IconData="{x:Static c:AppIcons.Hand}" Caption="拖动" />
+            <Rectangle Classes="divider" Height="1" Margin="10,2" />
+            <c:ToolButton Name="ExportButtonV" Glyph="&#xE74E;" Caption="导出" />
+            <c:ToolButton Name="MoreButtonV" Glyph="&#xE712;" Caption="更多" />
+          </StackPanel>
+          </Panel>
+        </Border>
+      </c:DockBarHost>
+
+      <!-- 锁定 / 解锁 -->
+      <Button Name="LockButton" Classes="lockchip" IsVisible="{Binding HasDocument}"
+              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,102">
+        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+          <TextBlock Name="LockGlyph" Classes="glyph" Text="{Binding DockLockGlyph}" FontSize="14"
+                     VerticalAlignment="Center" />
+          <TextBlock Text="{Binding DockLockCaption}" FontSize="11.5" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <!-- 状态提示 -->
+      <TextBlock Name="StatusText" Text="{Binding Status}" FontSize="11.5" Opacity="0.6"
+                 Foreground="{DynamicResource TextSecondaryBrush}"
+                 HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="20,0,0,74"
+                 MaxWidth="520" TextTrimming="CharacterEllipsis" IsVisible="{Binding HasDocument}" />
+    </Grid>
+  </Grid>
+</Window>
