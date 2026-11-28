@@ -1,0 +1,71 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:c="using:YunoPDF.Controls">
+
+  <!--
+    ToolButton 的控件主题（图标在上、文字在下的竖排按钮）。
+    关键：x:Key 必须是 {x:Type c:ToolButton}，
+    Avalonia 才会在创建控件时自动把它当作默认 Theme，否则控件没有模板、测量为 0×0。
+  -->
+  <ControlTheme x:Key="{x:Type c:ToolButton}" TargetType="c:ToolButton">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusButton}" />
+    <Setter Property="MinWidth" Value="60" />
+    <Setter Property="MinHeight" Value="58" />
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border Name="PART_Bg"
+                Background="{TemplateBinding Background}"
+                BorderBrush="{TemplateBinding BorderBrush}"
+                BorderThickness="{TemplateBinding BorderThickness}"
+                CornerRadius="{TemplateBinding CornerRadius}"
+                Padding="{TemplateBinding Padding}">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
+            <!-- 字体图标：字形在 Segoe Fluent Icons 里能直接找到时用这个 -->
+            <TextBlock Classes="glyph"
+                       Text="{TemplateBinding Glyph}"
+                       Foreground="{TemplateBinding Foreground}"
+                       IsVisible="{TemplateBinding IconData, Converter={x:Static ObjectConverters.IsNull}}" />
+            <!-- 矢量图标：字形不存在（如"张开的手"）时用 Path 自绘，两条路互斥 -->
+            <Path Data="{TemplateBinding IconData}"
+                  Fill="{TemplateBinding Foreground}"
+                  Width="19" Height="19"
+                  Stretch="Uniform"
+                  HorizontalAlignment="Center"
+                  IsVisible="{TemplateBinding IconData, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <TextBlock Classes="caption"
+                       Text="{TemplateBinding Caption}"
+                       Foreground="{TemplateBinding Foreground}" />
+          </StackPanel>
+        </Border>
+      </ControlTemplate>
+    </Setter>
+
+    <Style Selector="^:pointerover /template/ Border#PART_Bg">
+      <Setter Property="Background" Value="{DynamicResource HoverFillBrush}" />
+    </Style>
+
+    <Style Selector="^:pressed">
+      <Setter Property="RenderTransform" Value="scale(0.94)" />
+      <Setter Property="RenderTransformOrigin" Value="50%,50%" />
+    </Style>
+    <Style Selector="^:pressed /template/ Border#PART_Bg">
+      <Setter Property="Background" Value="{DynamicResource PressedFillBrush}" />
+    </Style>
+
+    <Style Selector="^:active">
+      <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+    </Style>
+    <Style Selector="^:active /template/ Border#PART_Bg">
+      <Setter Property="Background" Value="{DynamicResource AccentSoftBrush}" />
+    </Style>
+
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+  </ControlTheme>
+</ResourceDictionary>
