@@ -1,0 +1,48 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!--
+    颜色/尺寸令牌。
+    暗色覆盖放在 ResourceDictionary.ThemeDictionaries 里，随 RequestedThemeVariant 自动切换。
+  -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="ToolbarFillBrush" Color="#F01C1C20" />
+      <SolidColorBrush x:Key="ToolbarStrokeBrush" Color="#28FFFFFF" />
+      <SolidColorBrush x:Key="ToolbarShadowBrush" Color="#66000000" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FFF3F3F6" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FFA9A9B4" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#FF6AA6FF" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#306AA6FF" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#FFFF6B6E" />
+      <SolidColorBrush x:Key="HoverFillBrush" Color="#1FFFFFFF" />
+      <SolidColorBrush x:Key="PressedFillBrush" Color="#33FFFFFF" />
+      <SolidColorBrush x:Key="DividerBrush" Color="#22FFFFFF" />
+      <SolidColorBrush x:Key="ReaderBackdropBrush" Color="#FF141519" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="ToolbarFillBrush" Color="#F2FFFFFF" />
+      <SolidColorBrush x:Key="ToolbarStrokeBrush" Color="#1A000000" />
+      <SolidColorBrush x:Key="ToolbarShadowBrush" Color="#22000000" />
+      <SolidColorBrush x:Key="TextPrimaryBrush" Color="#FF1B1B1F" />
+      <SolidColorBrush x:Key="TextSecondaryBrush" Color="#FF5A5A66" />
+      <SolidColorBrush x:Key="AccentBrush" Color="#FF2F7CF6" />
+      <SolidColorBrush x:Key="AccentSoftBrush" Color="#202F7CF6" />
+      <SolidColorBrush x:Key="DangerBrush" Color="#FFE5484D" />
+      <SolidColorBrush x:Key="HoverFillBrush" Color="#14000000" />
+      <SolidColorBrush x:Key="PressedFillBrush" Color="#26000000" />
+      <SolidColorBrush x:Key="DividerBrush" Color="#14000000" />
+      <SolidColorBrush x:Key="ReaderBackdropBrush" Color="#FFEFF1F4" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <!-- 尺寸 -->
+  <x:Double x:Key="HitMinSize">44</x:Double>
+  <x:Double x:Key="IconGlyphSize">19</x:Double>
+  <x:Double x:Key="DockBarHeight">76</x:Double>
+  <CornerRadius x:Key="RadiusCard">18</CornerRadius>
+  <CornerRadius x:Key="RadiusButton">13</CornerRadius>
+
+  <!-- 字体：图标字体只引用系统已安装版本，绝不打包分发（微软字体许可限制） -->
+  <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+  <FontFamily x:Key="UiFont">Microsoft YaHei UI, Segoe UI, Inter</FontFamily>
+</ResourceDictionary>
