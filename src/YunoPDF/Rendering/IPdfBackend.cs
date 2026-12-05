@@ -39,4 +39,10 @@ public interface IPdfBackend : IDisposable
 
     /// <summary>当前页的纯文本（用于"复制文本"与调试；无文字层返回空串）。</summary>
     string GetPageText(int pageIndex);
+
+    /// <summary>
+    /// 取出落在矩形框内的文字（页面坐标 pt，原点左上），用于"选择文本"工具。
+    /// 后端不支持文字层时返回空串。
+    /// </summary>
+    string GetTextInRect(int pageIndex, SKRect rect);
 }
