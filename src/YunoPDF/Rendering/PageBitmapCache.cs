@@ -38,8 +38,25 @@ public sealed class PageBitmapCache : IDisposable
     private sealed class CacheEntry
     {
         public required SKBitmap Bitmap;
+
+        /// <summary>
+        /// 与 <see cref="Bitmap"/> 对应的 SKImage 包装，只建一次。
+        /// 以前每帧都在绘制里 SKImage.FromBitmap 一次，SkiaSharp 会为此复制
+        /// 一份不可变快照（大位图上就是每帧几 MB 的额外拷贝），
+        /// 老设备上这是"滚动/书写掉帧"的隐形大头。
+        /// </summary>
+        public SKImage? Image;
+
         public long LastUsedTicks;
+
         public long Bytes => (long)Bitmap.Width * Bitmap.Height * 4;
+
+        public void DisposeAll()
+        {
+            Image?.Dispose();
+            Image = null;
+            Bitmap.Dispose();
+        }
     }
 
     public static float QuantizeScale(float rawScale)
@@ -78,6 +95,35 @@ public sealed class PageBitmapCache : IDisposable
         }
 
         return best;
+    }
+
+    /// <summary>
+    /// 取一页的 <see cref="SKImage"/>（命中的档位优先，其次最接近的档位）。
+    /// 返回的图像由缓存持有，调用方<b>不要 Dispose</b>；缓存淘汰时统一释放。
+    /// </summary>
+    public SKImage? TryGetImage(int pageIndex, float scale)
+    {
+        var q = QuantizeScale(scale);
+        if (_map.TryGetValue((pageIndex, q), out var entry))
+        {
+            entry.LastUsedTicks = Environment.TickCount64;
+            return entry.Image ??= SKImage.FromBitmap(entry.Bitmap);
+        }
+
+        RequestRender(pageIndex, q);
+
+        CacheEntry? closest = null;
+        float bestDelta = float.MaxValue;
+        foreach (var kv in _map)
+        {
+            if (kv.Key.Page != pageIndex) continue;
+            float delta = MathF.Abs(kv.Key.Scale - q);
+            if (delta < bestDelta) { bestDelta = delta; closest = kv.Value; }
+        }
+
+        if (closest is null) return null;
+        closest.LastUsedTicks = Environment.TickCount64;
+        return closest.Image ??= SKImage.FromBitmap(closest.Bitmap);
     }
 
     public float? GetCachedScale(int pageIndex, float scale)
@@ -147,14 +193,14 @@ public sealed class PageBitmapCache : IDisposable
             if (_map.TryRemove(kv.Key, out var removed))
             {
                 Interlocked.Add(ref _usedBytes, -removed.Bytes);
-                removed.Bitmap.Dispose();
+                removed.DisposeAll();
             }
         }
     }
 
     public void Dispose()
     {
-        foreach (var kv in _map) kv.Value.Bitmap.Dispose();
+        foreach (var kv in _map) kv.Value.DisposeAll();
         _map.Clear();
         _renderGate.Dispose();
     }
