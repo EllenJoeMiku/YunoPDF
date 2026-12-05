@@ -12,8 +12,8 @@
     <AssemblyName>YunoPDF</AssemblyName>
     <RootNamespace>YunoPDF</RootNamespace>
     <ApplicationTitle>YunoPDF</ApplicationTitle>
-    <Version>1.0.3</Version>
-    <FileVersion>1.0.3.0</FileVersion>
+    <Version>1.5.0</Version>
+    <FileVersion>1.5.0.0</FileVersion>
     <Product>YunoPDF</Product>
     <!-- SmartScreen / 文件属性里显示的"发布者"来自这些字段。
          注意：这只改变 exe 的版本资源，不能替代代码签名证书——
