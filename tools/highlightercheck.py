@@ -2,29 +2,26 @@
 
 回归缺陷：DrawLayer 用 TextMask 做 ClipPath，若 mask 与笔画完全不相交，
 整笔会被裁成空白 —— 用户看到"荧光笔有时候写不出来"。
-本脚本沿探针中心线采样，确认每一处都有黄色墨迹。
 
-用法：python tools/highlightercheck.py shots/gui-real.png
+坐标不再写死：从 StartupCheck 日志反解 zoom / 偏移，见 tools/probegeom.py。
+
+用法：python tools/highlightercheck.py [shot.png] [startup.log]
 """
 import sys
+from pathlib import Path
+
 from PIL import Image
 
+import probegeom
+
+WS = Path(__file__).resolve().parent.parent
+
 HL = [(460, 100), (560, 160), (460, 220)]
-ZOOM = 1.25
-PAN = (268.1, -12.0)
-TOP_MARGIN = 12.0
-VIEW_TOP = 44.0
-SCALING = 1.5
 
 
-def page_to_px(x, y):
-    sx = x * ZOOM + PAN[0]
-    sy = TOP_MARGIN + y * ZOOM + PAN[1]
-    return sx * SCALING, (VIEW_TOP + sy) * SCALING
-
-
-def main(path):
-    im = Image.open(path).convert("RGB")
+def main(shot, log):
+    geo = probegeom.load(log)
+    im = Image.open(shot).convert("RGB")
     w, h = im.size
     pix = im.load()
 
@@ -38,18 +35,19 @@ def main(path):
 
     xs = [p[0] for p in yellow]
     ys = [p[1] for p in yellow]
-    print(f"黄色像素数 = {len(yellow)}")
+    print(f"解析参数     = zoom={geo.zoom:.3f} off=({geo.off_x:.1f},{geo.off_y:.1f}) scaling={geo.scaling:.2f}")
+    print(f"黄色像素数   = {len(yellow)}")
     if yellow:
-        print(f"包围盒     = x[{min(xs)}..{max(xs)}] y[{min(ys)}..{max(ys)}]")
+        print(f"包围盒       = x[{min(xs)}..{max(xs)}] y[{min(ys)}..{max(ys)}]")
 
     center = []
     for i in range(len(HL) - 1):
         (x0, y0), (x1, y1) = HL[i], HL[i + 1]
         for t in range(0, 101):
             k = t / 100.0
-            center.append(page_to_px(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k))
+            center.append(geo.page_to_px(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k))
 
-    # 荧光笔宽 18pt → 半宽 18*1.25*1.5/2 ≈ 17px，用 8px 容差避免边缘抗锯齿误判
+    # 荧光笔宽 18pt → 半宽 ≈ 17px，用 8px 容差避免边缘抗锯齿误判
     rad = 8
     missed = 0
     for cx, cy in center:
@@ -73,4 +71,6 @@ def main(path):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "shots/gui-real.png"))
+    shot = sys.argv[1] if len(sys.argv) > 1 else str(WS / "shots" / "gui-real.png")
+    log = sys.argv[2] if len(sys.argv) > 2 else str(WS / "shots" / "startup.log")
+    sys.exit(main(shot, log))
