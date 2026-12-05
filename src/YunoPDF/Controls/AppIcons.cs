@@ -30,4 +30,17 @@ public static class AppIcons
         "M4.6 9.4 A1 1 0 0 1 6.6 9.4 L6.6 12.8 A1 1 0 0 1 4.6 12.8 Z " +
         // 掌心
         "M4.8 12 H18 V14.6 A6.6 6.6 0 0 1 4.8 14.6 Z");
+
+    /// <summary>
+    /// I 形文本选择光标（24×24 设计网格）。
+    /// 做成实心竖笔 + 上下两条横杠，与 Fluent 的 "TextCursor"（E8C1 类）视觉一致，
+    /// 但不必依赖系统字体版本，19px 下也不会糊成一条线。
+    /// </summary>
+    public static Geometry TextSelect { get; } = Geometry.Parse(
+        // 上横杠
+        "M8 3 H16 V5 H8 Z " +
+        // 下横杠
+        "M8 19 H16 V21 H8 Z " +
+        // 竖笔
+        "M10.8 5 H13.2 V19 H10.8 Z");
 }
