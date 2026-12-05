@@ -157,6 +157,13 @@ public sealed class TouchGestureRecognizer
     // ───────────────────────────── 事件 ─────────────────────────────
 
     /// <summary>落笔（页面坐标由调用方在事件里换算）。</summary>
+    /// <summary>
+    /// 本次手势里最多同时按下过几根手指（0 表示没有手势在进行）。
+    /// 视图层用它在"双指拖动抬手"时抑制甩动惯性 —— 双指平移是精确对位操作，
+    /// 松手后再自动滑一段会让人觉得"页面自己往上跑"。
+    /// </summary>
+    public int MaxFingerCount => _maxFingerCount;
+
     public event Action<Vector2>? InkStart;
 
     public event Action<Vector2>? InkMove;
