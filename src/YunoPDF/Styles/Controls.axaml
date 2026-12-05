@@ -153,6 +153,19 @@
     <Setter Property="Height" Value="26" />
   </Style>
 
+  <!-- ══════════ 常驻滚动进度条 ══════════
+       触屏上必须给足热区：可见轨道只有 4px，但控件整体宽/高 30px，
+       手指按偏一点也能抓住。滑块做成胶囊，与工具栏的圆角语言一致。 -->
+  <Style Selector="Slider.scrollbar">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{DynamicResource AccentBrush}" />
+  </Style>
+
+  <Style Selector="Slider.scrollbar /template/ Thumb">
+    <Setter Property="Width" Value="14" />
+    <Setter Property="Height" Value="34" />
+  </Style>
+
   <!-- ══════════ 分隔线 ══════════ -->
   <Style Selector="Rectangle.divider">
     <Setter Property="Fill" Value="{DynamicResource DividerBrush}" />
