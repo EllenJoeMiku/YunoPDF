@@ -10,7 +10,7 @@ import subprocess
 import sys
 import time
 
-WS = r"C:\Users\ayano\Documents\deepseek-harness\default-workspace"
+WS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXE = os.path.join(WS, "dist", "portable", "YunoPDF.exe")
 PDF = os.path.join(WS, "shots", "sample.pdf")
 
