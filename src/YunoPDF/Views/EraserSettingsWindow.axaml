@@ -1,12 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:YunoPDF.Localization"
         x:Class="YunoPDF.Views.EraserSettingsWindow"
         Title="橡皮设置"
         Width="400" Height="470"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="Transparent"
-        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        TransparencyLevelHint="Transparent"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1"
@@ -18,7 +19,7 @@
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="4,0,0,2">
         <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
           <TextBlock Classes="glyph" Text="&#xE75C;" FontSize="18" />
-          <TextBlock Classes="title" Text="橡皮设置" FontSize="17" />
+          <TextBlock Classes="title" Text="{Binding [eraser.title], Source={x:Static loc:Loc.Proxy}}" FontSize="17" />
         </StackPanel>
         <Button Grid.Column="1" Name="CloseButton" Classes="tool" Width="44" Height="44"
                 MinWidth="44" MinHeight="44" Padding="0">
@@ -35,7 +36,7 @@
         <!-- 五级粗细 -->
         <StackPanel Spacing="8">
           <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="label" Text="粗细" FontWeight="SemiBold" />
+            <TextBlock Classes="label" Text="{Binding [eraser.size], Source={x:Static loc:Loc.Proxy}}" FontWeight="SemiBold" />
             <TextBlock Grid.Column="1" Name="SizeLabel" Classes="label" />
           </Grid>
 
@@ -45,10 +46,10 @@
 
         <!-- 清除本页：拖到底触发 -->
         <StackPanel Spacing="8">
-          <TextBlock Classes="label" Text="清除本页笔迹" FontWeight="SemiBold" />
+          <TextBlock Classes="label" Text="{Binding [eraser.clearTitle], Source={x:Static loc:Loc.Proxy}}" FontWeight="SemiBold" />
           <Grid Name="ClearTrack" Height="52">
             <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="14" />
-            <TextBlock Name="ClearHint" Text="滑动以清除该页笔迹"
+            <TextBlock Name="ClearHint" Text="{Binding [eraser.clearHint], Source={x:Static loc:Loc.Proxy}}"
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        FontSize="12.5" Opacity="0.55" IsHitTestVisible="False" />
             <Slider Name="ClearSlider" Classes="brush" Minimum="0" Maximum="100" Value="0"
@@ -57,7 +58,7 @@
         </StackPanel>
       </StackPanel>
 
-      <Button Grid.Row="2" Name="DoneButton" Content="完成" HorizontalAlignment="Stretch"
+      <Button Grid.Row="2" Name="DoneButton" Content="{Binding [brush.done], Source={x:Static loc:Loc.Proxy}}" HorizontalAlignment="Stretch"
               MinHeight="52" Margin="0,16,0,0" CornerRadius="14"
               Background="{DynamicResource AccentBrush}" Foreground="White" FontSize="14" />
     </Grid>
