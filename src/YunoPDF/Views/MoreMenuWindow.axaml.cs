@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using YunoPDF.Localization;
 using YunoPDF.Models;
 using YunoPDF.Services;
 using YunoPDF.ViewModels;
@@ -27,8 +28,11 @@ public partial class MoreMenuWindow : Window
         _vm = vm;
         _owner = owner;
 
-        UndoButton.IsEnabled = vm.Session?.CanUndo == true;
         ClearPageButton.IsEnabled = vm.Session is not null;
+        RefreshSummary();
+
+        CloseButton.Click += (_, _) => Close();
+        PopupChrome.Attach(this);
 
         SavePdfButton.Click += async (_, _) =>
         {
@@ -45,19 +49,27 @@ public partial class MoreMenuWindow : Window
             await _owner.OpenFileFromMenuAsync();
         };
 
-        UndoButton.Click += (_, _) =>
-        {
-            _vm.Session?.Undo();
-            _vm.MarkInkDirty();
-            Close();
-        };
-
         ClearPageButton.Click += (_, _) =>
         {
             _vm.Session?.ClearPageInk();
             _vm.MarkInkDirty();
-            _vm.SetStatusPublic("已清除本页批注（可撤销）");
+            _vm.SetStatusPublic(Loc.T("status.cleared"));
             Close();
+        };
+
+        LanguageButton.Click += async (_, _) =>
+        {
+            var picker = new LanguageWindow(_vm);
+            await picker.ShowDialog(this);
+            RefreshSummary();
+        };
+
+        PerformanceButton.Click += async (_, _) =>
+        {
+            // 打开独立弹层，让用户直接挑档位（三档循环在触屏上不直观）
+            var picker = new PerformanceWindow(_vm);
+            await picker.ShowDialog(this);
+            RefreshSummary();
         };
 
         AboutButton.Click += async (_, _) =>
@@ -73,5 +85,13 @@ public partial class MoreMenuWindow : Window
             FileAssociation.OpenDefaultAppsSettings();
             Close();
         };
+    }
+
+    /// <summary>刷新两个入口的副标题：当前语言名 / 当前性能档位。</summary>
+    private void RefreshSummary()
+    {
+        if (_vm is null) return;
+        LanguageValue.Text = _vm.LanguageName;
+        PerformanceValue.Text = _vm.PerformanceDetail;
     }
 }
