@@ -3,6 +3,7 @@
         xmlns:c="using:YunoPDF.Controls"
         xmlns:vm="using:YunoPDF.ViewModels"
         xmlns:conv="using:YunoPDF.Converters"
+        xmlns:loc="using:YunoPDF.Localization"
         x:Class="YunoPDF.Views.MainWindow"
         x:DataType="vm:MainViewModel"
         Title="YunoPDF"
@@ -168,19 +169,21 @@
       <StackPanel Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center"
                   Spacing="12" IsVisible="{Binding !HasDocument}">
         <Image Source="/Assets/PdfDocumentIcon.png" Width="128" Height="128" Opacity="0.96" />
-        <TextBlock Classes="title" HorizontalAlignment="Center" Text="打开一份 PDF 开始阅读" />
+        <TextBlock Classes="title" HorizontalAlignment="Center"
+                   Text="{Binding [empty.title], Source={x:Static loc:Loc.Proxy}}" />
         <TextBlock Classes="body" HorizontalAlignment="Center" MaxWidth="460" TextAlignment="Center"
-                   Text="单指上下拖动连续滚动 · 双指捏合缩放 · 双指 / 三指横滑翻页" />
+                   Text="{Binding [empty.sub], Source={x:Static loc:Loc.Proxy}}" />
         <Button Name="OpenButton" HorizontalAlignment="Center" MinWidth="184" MinHeight="52"
                 Margin="0,4,0,0" CornerRadius="14" Background="{DynamicResource AccentBrush}"
                 Foreground="White" Padding="20,0">
           <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
             <TextBlock Classes="glyph" Text="&#xE8E5;" FontSize="16" />
-            <TextBlock Text="打开 PDF" VerticalAlignment="Center" FontSize="14" />
+            <TextBlock Text="{Binding [empty.open], Source={x:Static loc:Loc.Proxy}}"
+                       VerticalAlignment="Center" FontSize="14" />
           </StackPanel>
         </Button>
         <TextBlock Classes="label" HorizontalAlignment="Center" Opacity="0.8"
-                   Text="也可以直接把 .pdf 拖到窗口里，或双击关联文件" />
+                   Text="{Binding [empty.hint], Source={x:Static loc:Loc.Proxy}}" />
       </StackPanel>
 
       <!-- 拖放提示层：文件拖到窗口上时整屏高亮（触屏少见，鼠标/触控板常用） -->
@@ -189,7 +192,7 @@
         <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="10">
           <TextBlock Classes="glyph" Text="&#xE896;" FontSize="46" Foreground="White"
                      HorizontalAlignment="Center" />
-          <TextBlock Text="松开即可打开这份 PDF" FontSize="17" FontWeight="SemiBold"
+          <TextBlock Text="{Binding [drop.hint], Source={x:Static loc:Loc.Proxy}}" FontSize="17" FontWeight="SemiBold"
                      Foreground="White" HorizontalAlignment="Center" />
         </StackPanel>
       </Border>
@@ -215,6 +218,28 @@
         </Button>
       </Grid>
 
+      <!-- ══════════ 常驻滚动进度条（右侧竖向 + 底部横向，可拖动定位） ══════════
+           为什么不放进工具栏：连续滚动时用户随时需要知道"整卷读到哪了"，
+           而且要能一把拖到底部。常驻显示、不做自动隐藏。 -->
+      <Slider Name="ScrollBarRight" Classes="scrollbar"
+              Orientation="Vertical"
+              IsDirectionReversed="True"
+              Minimum="0" Maximum="1"
+              Value="{Binding ScrollProgress, Mode=OneWay}"
+              Margin="{Binding ScrollBarRightMargin}"
+              HorizontalAlignment="Right" VerticalAlignment="Stretch"
+              Width="30" MinHeight="120"
+              IsVisible="{Binding ShowScrollBars}" />
+
+      <!-- 底部条：抬高到工具栏之上，右侧让开竖向滑块 -->
+      <Slider Name="ScrollBarBottom" Classes="scrollbar" Orientation="Horizontal"
+              Minimum="0" Maximum="1"
+              Value="{Binding ScrollProgress, Mode=OneWay}"
+              Margin="{Binding ScrollBarBottomMargin}"
+              HorizontalAlignment="Center" VerticalAlignment="Bottom"
+              Height="30" Width="560"
+              IsVisible="{Binding ShowScrollBars}" />
+
       <!-- ══════════ 工具栏（可停靠；侧边时自动竖排） ══════════ -->
       <c:DockBarHost Name="Dock"
                      HorizontalAlignment="{Binding DockHAlign}"
@@ -230,26 +255,15 @@
           <!-- 底部停靠：水平布局 -->
           <Grid Name="HorizontalBar" ColumnDefinitions="Auto,Auto,*,Auto"
                 IsVisible="{Binding !IsDockVertical}">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="1">
-              <c:ToolButton Name="PenButton" Glyph="&#xE76D;" Caption="水性笔" ToolTip.Tip="水性笔（再点一次调整颜色与粗细）" />
-              <c:ToolButton Name="HighlighterButton" Glyph="&#xE7E6;" Caption="荧光笔" ToolTip.Tip="荧光笔（再点一次调整颜色与粗细）" />
-              <c:ToolButton Name="EraserButton" Glyph="&#xE75C;" Caption="橡皮" ToolTip.Tip="橡皮（再点一次调整粗细 / 清除本页）" />
-              <!-- 手掌张开：Fluent 里没有语义正确的字形，用内置矢量图标（与字体图标二选一） -->
-              <c:ToolButton Name="HandButton" IconData="{x:Static c:AppIcons.Hand}" Caption="拖动" ToolTip.Tip="拖动模式：单指拖动画布（再点一次回到阅读模式）" />
-            </StackPanel>
-
-            <Rectangle Grid.Column="1" Classes="divider" Width="1" Height="40" Margin="8,0"
-                       VerticalAlignment="Center" />
-
-            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center"
-                        VerticalAlignment="Center" Spacing="2">
+            <!-- 左：翻页组（按用户习惯放在最左，工具组居中偏右） -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
               <Button Name="PrevButton" Classes="tool" MinWidth="52" MinHeight="52" Padding="0"
-                      IsEnabled="{Binding CanGoPrevious}">
+                      IsEnabled="{Binding CanGoPrevious}" ToolTip.Tip="{Binding [nav.prev], Source={x:Static loc:Loc.Proxy}}">
                 <TextBlock Classes="glyph" Text="&#xE76B;" FontSize="17" />
               </Button>
 
               <Button Name="PageNumberButton" Classes="pagenum" MinWidth="112" MinHeight="52"
-                      ToolTip.Tip="输入页码跳转">
+                      ToolTip.Tip="{Binding [nav.jump], Source={x:Static loc:Loc.Proxy}}">
                 <StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
                   <TextBlock Text="{Binding PageNumber}" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" />
                   <TextBlock Text="/" Opacity="0.4" VerticalAlignment="Center" FontSize="14" />
@@ -258,14 +272,46 @@
               </Button>
 
               <Button Name="NextButton" Classes="tool" MinWidth="52" MinHeight="52" Padding="0"
-                      IsEnabled="{Binding CanGoNext}">
+                      IsEnabled="{Binding CanGoNext}" ToolTip.Tip="{Binding [nav.next], Source={x:Static loc:Loc.Proxy}}">
                 <TextBlock Classes="glyph" Text="&#xE76C;" FontSize="17" />
               </Button>
             </StackPanel>
 
+            <Rectangle Grid.Column="1" Classes="divider" Width="1" Height="40" Margin="8,0"
+                       VerticalAlignment="Center" />
+
+            <!-- 中：工具组（水性笔 / 荧光笔 / 橡皮 / 撤销 / 拖动 / 选择） -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Center"
+                        VerticalAlignment="Center" Spacing="1">
+              <c:ToolButton Name="PenButton" Glyph="&#xE76D;"
+                            Caption="{Binding [tool.pen], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.pen], Source={x:Static loc:Loc.Proxy}}" />
+              <c:ToolButton Name="HighlighterButton" Glyph="&#xE7E6;"
+                            Caption="{Binding [tool.highlighter], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.highlighter], Source={x:Static loc:Loc.Proxy}}" />
+              <c:ToolButton Name="EraserButton" Glyph="&#xE75C;"
+                            Caption="{Binding [tool.eraser], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.eraser], Source={x:Static loc:Loc.Proxy}}" />
+              <!-- 撤销：从"更多"里提出来，紧邻橡皮（连续擦除时最常用的就是回退一笔） -->
+              <c:ToolButton Name="UndoButton" Glyph="&#xE7A7;"
+                            Caption="{Binding [tool.undo], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.undo], Source={x:Static loc:Loc.Proxy}}" />
+              <c:ToolButton Name="HandButton" IconData="{x:Static c:AppIcons.Hand}"
+                            Caption="{Binding [tool.hand], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.hand], Source={x:Static loc:Loc.Proxy}}" />
+              <!-- 选择文本：I 形光标，放在拖动右侧 -->
+              <c:ToolButton Name="SelectButton" IconData="{x:Static c:AppIcons.TextSelect}"
+                            Caption="{Binding [tool.select], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.select], Source={x:Static loc:Loc.Proxy}}" />
+            </StackPanel>
+
             <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="1" VerticalAlignment="Center">
-              <c:ToolButton Name="ExportButton" Glyph="&#xE74E;" Caption="导出" ToolTip.Tip="另存为带笔迹的 PDF" />
-              <c:ToolButton Name="MoreButton" Glyph="&#xE712;" Caption="更多" ToolTip.Tip="撤销 / 清除 / 关于" />
+              <c:ToolButton Name="ExportButton" Glyph="&#xE74E;"
+                            Caption="{Binding [tool.export], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.export], Source={x:Static loc:Loc.Proxy}}" />
+              <c:ToolButton Name="MoreButton" Glyph="&#xE712;"
+                            Caption="{Binding [tool.more], Source={x:Static loc:Loc.Proxy}}"
+                            ToolTip.Tip="{Binding [tip.more], Source={x:Static loc:Loc.Proxy}}" />
             </StackPanel>
           </Grid>
 
@@ -273,13 +319,23 @@
           <StackPanel Name="VerticalBar" Orientation="Vertical" Spacing="6"
                       Width="84" HorizontalAlignment="Center"
                       Margin="6,10" IsVisible="{Binding IsDockVertical}">
-            <c:ToolButton Name="PenButtonV" Glyph="&#xE76D;" Caption="水性笔" />
-            <c:ToolButton Name="HighlighterButtonV" Glyph="&#xE7E6;" Caption="荧光笔" />
-            <c:ToolButton Name="EraserButtonV" Glyph="&#xE75C;" Caption="橡皮" />
-            <c:ToolButton Name="HandButtonV" IconData="{x:Static c:AppIcons.Hand}" Caption="拖动" />
+            <c:ToolButton Name="PenButtonV" Glyph="&#xE76D;"
+                          Caption="{Binding [tool.pen], Source={x:Static loc:Loc.Proxy}}" />
+            <c:ToolButton Name="HighlighterButtonV" Glyph="&#xE7E6;"
+                          Caption="{Binding [tool.highlighter], Source={x:Static loc:Loc.Proxy}}" />
+            <c:ToolButton Name="EraserButtonV" Glyph="&#xE75C;"
+                          Caption="{Binding [tool.eraser], Source={x:Static loc:Loc.Proxy}}" />
+            <c:ToolButton Name="UndoButtonV" Glyph="&#xE7A7;"
+                          Caption="{Binding [tool.undo], Source={x:Static loc:Loc.Proxy}}" />
+            <c:ToolButton Name="HandButtonV" IconData="{x:Static c:AppIcons.Hand}"
+                          Caption="{Binding [tool.hand], Source={x:Static loc:Loc.Proxy}}" />
+            <c:ToolButton Name="SelectButtonV" IconData="{x:Static c:AppIcons.TextSelect}"
+                          Caption="{Binding [tool.select], Source={x:Static loc:Loc.Proxy}}" />
             <Rectangle Classes="divider" Height="1" Margin="10,2" />
-            <c:ToolButton Name="ExportButtonV" Glyph="&#xE74E;" Caption="导出" />
-            <c:ToolButton Name="MoreButtonV" Glyph="&#xE712;" Caption="更多" />
+            <c:ToolButton Name="ExportButtonV" Glyph="&#xE74E;"
+                          Caption="{Binding [tool.export], Source={x:Static loc:Loc.Proxy}}" />
+            <c:ToolButton Name="MoreButtonV" Glyph="&#xE712;"
+                          Caption="{Binding [tool.more], Source={x:Static loc:Loc.Proxy}}" />
           </StackPanel>
           </Panel>
         </Border>
@@ -287,7 +343,7 @@
 
       <!-- 锁定 / 解锁 -->
       <Button Name="LockButton" Classes="lockchip" IsVisible="{Binding HasDocument}"
-              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,18,102">
+              HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,44,102">
         <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
           <TextBlock Name="LockGlyph" Classes="glyph" Text="{Binding DockLockGlyph}" FontSize="14"
                      VerticalAlignment="Center" />
