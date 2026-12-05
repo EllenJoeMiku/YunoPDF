@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using PDFiumCore;
 using SkiaSharp;
 using YunoPDF.Ink;
+using YunoPDF.Localization;
 
 namespace YunoPDF.Rendering;
 
@@ -54,11 +55,11 @@ public sealed class PdfiumBackend : IPdfBackend
                 _pinned.Free();
                 throw new PdfException(err switch
                 {
-                    1 => "文件损坏，无法打开。",
-                    2 => "文件格式不支持或已加密。",
-                    3 => "PDF 内容有误，可能存在修复不完整的交叉引用表。",
-                    4 => "需要密码才能打开此文档。",
-                    _ => $"打开 PDF 失败（错误码 {err}）。",
+                    1 => Loc.T("pdf.err1"),
+                    2 => Loc.T("pdf.err2"),
+                    3 => Loc.T("pdf.err3"),
+                    4 => Loc.T("pdf.err4"),
+                    _ => Loc.F("pdf.errOther", err),
                 });
             }
 
@@ -119,7 +120,7 @@ public sealed class PdfiumBackend : IPdfBackend
         {
             var page = fpdfview.FPDF_LoadPage(_document!, pageIndex);
             if (page == null || page.__Instance == IntPtr.Zero)
-                throw new PdfException($"无法加载第 {pageIndex + 1} 页。");
+                throw new PdfException(Loc.F("pdf.loadPage", pageIndex + 1));
 
             FpdfBitmapT? bitmap = null;
             try
@@ -129,7 +130,7 @@ public sealed class PdfiumBackend : IPdfBackend
                     target.Width, target.Height, FpdfBitmapBgra, target.GetPixels(), target.RowBytes);
 
                 if (bitmap == null || bitmap.__Instance == IntPtr.Zero)
-                    throw new PdfException("创建渲染位图失败（内存不足？）。");
+                    throw new PdfException(Loc.T("pdf.bitmap"));
 
                 // 白底：PDF 页面本身通常无背景色，避免透明叠加后发灰
                 fpdfview.FPDFBitmapFillRect(bitmap, 0, 0, target.Width, target.Height, 0xFFFFFFFF);
@@ -255,6 +256,70 @@ public sealed class PdfiumBackend : IPdfBackend
     }
 
     /// <summary>
+    /// 取矩形框内的文字。PDFium 的 <c>FPDFText_GetBoundedText</c> 用的是 PDF 用户空间
+    /// （原点左下、y 向上），而本应用内部统一"原点左上、y 向下"，所以调用前要把 y 翻一次。
+    /// </summary>
+    public string GetTextInRect(int pageIndex, SKRect rect)
+    {
+        lock (_gate)
+        {
+            var page = fpdfview.FPDF_LoadPage(_document!, pageIndex);
+            if (page == null || page.__Instance == IntPtr.Zero) return string.Empty;
+
+            FpdfTextpageT? textPage = null;
+            try
+            {
+                textPage = fpdf_text.FPDFTextLoadPage(page);
+                if (textPage == null || textPage.__Instance == IntPtr.Zero) return string.Empty;
+
+                float pageH = fpdfview.FPDF_GetPageHeightF(page);
+
+                // 页面坐标（左上原点）→ PDF 用户空间（左下原点）
+                double left = rect.Left;
+                double right = rect.Right;
+                double top = pageH - rect.Top;      // 屏幕上的上边 = PDF 里较高的 y
+                double bottom = pageH - rect.Bottom;
+
+                if (right <= left || top <= bottom) return string.Empty;
+
+                // 先问长度（buflen = 0 时只返回所需长度），再按需分配；PDFium 以 UTF-16 码元计
+                var probe = new ushort[1];
+                int need = fpdf_text.FPDFTextGetBoundedText(textPage, left, top, right, bottom, ref probe[0], 0);
+                if (need <= 0) return string.Empty;
+
+                var buffer = new ushort[need + 2];
+                int written = fpdf_text.FPDFTextGetBoundedText(textPage, left, top, right, bottom, ref buffer[0], buffer.Length);
+                if (written <= 0) return string.Empty;
+
+                var sb = new System.Text.StringBuilder(written);
+                for (int i = 0; i < written && i < buffer.Length; i++)
+                {
+                    ushort ch = buffer[i];
+                    sb.Append(ch switch
+                    {
+                        0 => ' ',
+                        '\r' or '\u0002' => '\n',
+                        '\n' or '\u0003' => '\n',
+                        _ => (char)ch,
+                    });
+                }
+
+                return sb.ToString().Trim('\0', ' ');
+            }
+            catch
+            {
+                return string.Empty;
+            }
+            finally
+            {
+                if (textPage != null && textPage.__Instance != IntPtr.Zero)
+                    fpdf_text.FPDFTextClosePage(textPage);
+                fpdfview.FPDF_ClosePage(page);
+            }
+        }
+    }
+
+    /// <summary>
     /// 把笔迹写成 PDF 矢量对象。
     ///
     /// 坐标系转换：应用内使用"原点左上、y 向下、单位 pt"，PDF 用户空间是"原点左下、y 向上"，
@@ -269,7 +334,7 @@ public sealed class PdfiumBackend : IPdfBackend
     {
         lock (_gate)
         {
-            if (_document == null) throw new PdfException("文档已关闭。");
+            if (_document == null) throw new PdfException(Loc.T("pdf.closed"));
 
             int pageCount = PageCount;
             for (int index = 0; index < pageCount; index++)
@@ -301,7 +366,7 @@ public sealed class PdfiumBackend : IPdfBackend
             using var sink = new PdfWriteSink(ms);
             const uint noIncremental = 2;   // FPDF_NO_INCREMENTAL
             if (fpdf_save.FPDF_SaveAsCopy(_document, sink.Struct, noIncremental) == 0)
-                throw new PdfException("保存 PDF 失败（权限或内存不足）。");
+                throw new PdfException(Loc.T("pdf.saveFailed"));
 
             return ms.ToArray();
         }
