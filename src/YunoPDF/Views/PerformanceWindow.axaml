@@ -1,0 +1,54 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:YunoPDF.Localization"
+        x:Class="YunoPDF.Views.PerformanceWindow"
+        Title="Performance"
+        Width="380" Height="470"
+        CanResize="False"
+        WindowStartupLocation="CenterOwner"
+        Background="Transparent"
+        TransparencyLevelHint="Transparent"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="BorderOnly"
+        FontFamily="{StaticResource UiFont}">
+
+  <Border Classes="popover" CornerRadius="24" Margin="10">
+    <Grid RowDefinitions="Auto,*,Auto">
+      <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
+        <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
+          <TextBlock Classes="glyph" Text="&#xE9D9;" FontSize="18" />
+          <TextBlock Classes="title" Text="{Binding [more.performance], Source={x:Static loc:Loc.Proxy}}" FontSize="17" />
+        </StackPanel>
+        <Button Grid.Column="1" Name="CloseButton" Classes="tool" Width="44" Height="44"
+                MinWidth="44" MinHeight="44" Padding="0">
+          <TextBlock Classes="glyph" Text="&#xE711;" FontSize="14" />
+        </Button>
+      </Grid>
+
+      <ScrollViewer Grid.Row="1" Margin="0,14,0,0">
+        <StackPanel Spacing="8">
+          <TextBlock Text="{Binding [perf.sub], Source={x:Static loc:Loc.Proxy}}"
+                     Classes="label" TextWrapping="Wrap" Margin="4,0,4,2" />
+          <UniformGrid Name="ProfilePanel" Columns="1" />
+
+          <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="12"
+                  Padding="12,10" Margin="0,6,0,0">
+            <StackPanel Spacing="3">
+              <TextBlock Name="HardwareText" Classes="label" FontSize="11.5" Opacity="0.75" />
+              <TextBlock Name="EffectiveText" Classes="label" FontSize="11.5" Opacity="0.55" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="{Binding [perf.note], Source={x:Static loc:Loc.Proxy}}"
+                     Classes="label" TextWrapping="Wrap" Opacity="0.55" Margin="4,4,4,0" FontSize="11.5" />
+        </StackPanel>
+      </ScrollViewer>
+
+      <Button Grid.Row="2" Name="DoneButton" Content="{Binding [brush.done], Source={x:Static loc:Loc.Proxy}}"
+              HorizontalAlignment="Stretch" MinHeight="52" Margin="0,14,0,0" CornerRadius="14"
+              Background="{DynamicResource AccentBrush}" Foreground="White" FontSize="14.5" />
+    </Grid>
+  </Border>
+</Window>
