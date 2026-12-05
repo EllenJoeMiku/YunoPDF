@@ -171,14 +171,16 @@ internal static class Program
             Report($"画布命中测试落在 PdfPageView（实际 {win.InputHitTest(centre)?.GetType().Name}）",
                 win.InputHitTest(centre) is YunoPDF.Controls.PdfPageView);
 
-            win.MouseWheel(centre, new Vector(0, -1));
+            // 修复后语义：Delta.Y > 0 = 向上滚 = 内容下移 = Pan.Y 增大。
+            // Headless 的 MouseWheel 传正 Delta 表示向上滚一格。
+            win.MouseWheel(centre, new Vector(0, 1));
             Pump(8);
-            Report($"滚轮滚动 {beforeWheel:0} -> {session.Pan.Y:0}（上滚 64 DIP，内容下移）",
+            Report($"滚轮滚动 {beforeWheel:0} -> {session.Pan.Y:0}（上滚 64 DIP，内容下移、Pan.Y 增大）",
                 session.Pan.Y > beforeWheel + 40);
 
             // 连续多格滚轮应能跨页，联动页码与 CurrentPage
             int pageAfterOne = vm.PageNumber;
-            for (int i = 0; i < 12; i++) win.MouseWheel(centre, new Vector(0, -1));
+            for (int i = 0; i < 12; i++) win.MouseWheel(centre, new Vector(0, 1));
             Pump(10);
             Report($"连续滚轮跨页（页码 {pageAfterOne} -> {vm.PageNumber}，CurrentPage={session.CurrentPage + 1}）",
                 vm.PageNumber != pageAfterOne && vm.PageNumber == session.CurrentPage + 1);
@@ -335,6 +337,171 @@ internal static class Program
             Pump(2);
         }
 
+        // ── 4j. v1.5.0：撤销 / 选文 / 进度条 / 多语言 / 性能档位 ────────
+        var undoBtn = Find<YunoPDF.Controls.ToolButton>(win, "UndoButton");
+        Report("UndoButton 存在（已从更多菜单移到工具栏）", undoBtn is not null);
+
+        var selectBtn = Find<YunoPDF.Controls.ToolButton>(win, "SelectButton");
+        Report("SelectButton 存在（选文工具）", selectBtn is not null);
+        if (selectBtn is not null)
+        {
+            Click(win, Center(selectBtn, win));
+            Pump(6);
+            Report($"点 SelectButton 后 CurrentTool=Select（实际 {vm.CurrentTool}）", vm.CurrentTool == YunoPDF.Models.InkTool.Select);
+            vm.SelectReadMode();
+            Pump(2);
+        }
+
+        // 进度条：拖动到 0.5 后 ViewModel 的 ScrollProgress 应跟到 0.5 附近
+        var barRight = Find<Slider>(win, "ScrollBarRight");
+        var barBottom = Find<Slider>(win, "ScrollBarBottom");
+        Report("右侧进度条存在", barRight is not null);
+        Report("底部进度条存在", barBottom is not null);
+        if (barRight is not null)
+        {
+            barRight.Value = 0.5;
+            Pump(4);
+            Report($"进度条 0.5 -> ScrollProgress={vm.ScrollProgress:0.00}（期望≈0.5）",
+                Math.Abs(vm.ScrollProgress - 0.5) < 0.06);
+            double expectY = session.Pan.Y;
+            Report($"进度条跳转后滚动偏移已变化（Pan.Y={expectY:0}）", expectY < -100);
+        }
+        if (barBottom is not null)
+        {
+            barBottom.Value = 1.0;
+            Pump(4);
+            Report($"底部进度条拖到底 ScrollProgress={vm.ScrollProgress:0.00}（期望≈1）",
+                vm.ScrollProgress > 0.94);
+        }
+
+        // ── 4k. Word 式选文：I 形光标 + 框选保留 + 右键复制 ─────────────
+        if (session is not null)
+        {
+            var pv = Find<YunoPDF.Controls.PdfPageView>(win, "PageView");
+            Report("PageView 找到（选文依赖它）", pv is not null);
+
+            if (pv is not null)
+            {
+                vm.CurrentTool = YunoPDF.Models.InkTool.Select;
+                Pump(3);
+                Report($"选文模式下指针为 I 形（实际 {pv.CursorType}）",
+                    pv.CursorType == Avalonia.Input.StandardCursorType.Ibeam);
+
+                vm.SelectReadMode();
+                Pump(3);
+                Report($"切回阅读模式后指针恢复箭头（实际 {pv.CursorType}）",
+                    pv.CursorType == Avalonia.Input.StandardCursorType.Arrow);
+
+                // 框选一块区域：应留下选区文字，且松手后仍保留（Word 行为）
+                vm.CurrentTool = YunoPDF.Models.InkTool.Select;
+                Pump(2);
+                string copied = string.Empty;
+                void OnText(string t) => copied = t;
+                pv.TextSelected += OnText;
+
+                // 拖框位置不能拍脑袋：样本 PDF 的文字只在页面顶部一行（y≈88..112pt），
+                // 所以先由会话算出那一行在屏幕上的矩形，再换算到窗口坐标。
+                //
+                // 另外前面的进度条测试已经把视图滚到了文档末尾，必须先回到第 0 页，
+                // 否则 pageRect0 的 Top 是 -5585 这种量级，点出去落在窗口外。
+                session.GoToPage(0, animate: false);
+                Pump(6);
+
+                var pvOrigin = pv.TranslatePoint(new Avalonia.Point(0, 0), win) ?? new Avalonia.Point(0, 0);
+                var pageRect0 = session.GetPageScreenRect(0);
+                float z0 = session.Zoom;
+                var p0 = new Avalonia.Point(
+                    pvOrigin.X + pageRect0.Left + 40 * z0,
+                    pvOrigin.Y + pageRect0.Top + 80 * z0);
+                var p1 = new Avalonia.Point(
+                    pvOrigin.X + pageRect0.Left + 420 * z0,
+                    pvOrigin.Y + pageRect0.Top + 120 * z0);
+                Console.WriteLine($"    选文框选 ({p0.X:0},{p0.Y:0}) -> ({p1.X:0},{p1.Y:0})");
+                win.MouseMove(p0, Avalonia.Input.RawInputModifiers.None);
+                win.MouseDown(p0, Avalonia.Input.MouseButton.Left);
+                Pump(2);
+                win.MouseMove(p1, Avalonia.Input.RawInputModifiers.LeftMouseButton);
+                Pump(2);
+                win.MouseUp(p1, Avalonia.Input.MouseButton.Left);
+                Pump(4);
+
+                Report($"框选后取到文字（{copied.Length} 字）", copied.Length > 0);
+                Report($"松手后选区文字仍保留（{pv.SelectionText.Length} 字）",
+                    pv.SelectionText.Length > 0 && pv.SelectionText == copied);
+
+                // 右键应弹出"复制"菜单，且菜单项可用
+                win.MouseDown(new Avalonia.Point(400, 300), Avalonia.Input.MouseButton.Right);
+                Pump(4);
+                win.MouseUp(new Avalonia.Point(400, 300), Avalonia.Input.MouseButton.Right);
+                Pump(4);
+
+                var menu = pv.ContextMenu;
+                var copyItem = menu?.Items.OfType<Avalonia.Controls.MenuItem>().FirstOrDefault();
+                Report("右键弹出上下文菜单", menu is not null);
+                Report($"菜单里有“复制”项（{copyItem?.Header}）",
+                    copyItem is not null && (copyItem.Header as string ?? string.Empty).Length > 0 && copyItem.IsEnabled);
+
+                if (copyItem is not null)
+                {
+                    copied = string.Empty;
+                    copyItem.RaiseEvent(new RoutedEventArgs(Avalonia.Controls.MenuItem.ClickEvent));
+                    Pump(3);
+                    Report($"菜单复制再次送出文字（{copied.Length} 字）", copied.Length > 0);
+                }
+
+                pv.TextSelected -= OnText;
+                menu?.Close();
+                vm.SelectReadMode();
+                Pump(2);
+            }
+        }
+
+        // 多语言：切到英文后按钮 Caption 应变成英文，切回简体应还原
+        var penBtn = Find<YunoPDF.Controls.ToolButton>(win, "PenButton");
+        string captionZh = penBtn?.Caption ?? string.Empty;
+        vm.Language = YunoPDF.Localization.AppLanguage.English;
+        Pump(4);
+        string captionEn = penBtn?.Caption ?? string.Empty;
+        Report($"切到 English 后水性笔按钮文案变为“{captionEn}”（原“{captionZh}”）",
+            captionEn.Length > 0 && captionEn != captionZh);
+        vm.Language = YunoPDF.Localization.AppLanguage.ZhHans;
+        Pump(4);
+        Report($"切回简体后文案还原为“{penBtn?.Caption}”", penBtn?.Caption == captionZh);
+
+        // 性能档位：Auto → Full → Lite 循环
+        var beforePerf = vm.Performance;
+        vm.Performance = YunoPDF.Models.PerfProfile.Lite;
+        Pump(2);
+        Report($"性能档位可设为 Lite（实际 {vm.Performance}，PerfPolicy={YunoPDF.Services.PerfPolicy.Effective}）",
+            vm.Performance == YunoPDF.Models.PerfProfile.Lite && YunoPDF.Services.PerfPolicy.Effective == YunoPDF.Models.PerfProfile.Lite);
+        vm.Performance = YunoPDF.Models.PerfProfile.Full;
+        Pump(2);
+        Report($"性能档位可设为 Full（实际 {vm.Performance}）", vm.Performance == YunoPDF.Models.PerfProfile.Full);
+        vm.Performance = beforePerf;
+        Pump(2);
+
+        // 性能档位弹层：三档齐备，点第 3 档（流畅优先）应立即生效
+        {
+            var dlg = new YunoPDF.Views.PerformanceWindow(vm);
+            dlg.Show();
+            Pump(4);
+
+            var panel = Find<Avalonia.Controls.Primitives.UniformGrid>(dlg, "ProfilePanel");
+            Report($"性能弹层有三档（实际 {panel?.Children.Count}）", panel?.Children.Count == 3);
+
+            if (panel is { Children.Count: >= 3 } && panel.Children[2] is Button liteBtn)
+            {
+                liteBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Pump(2);
+                Report($"点第 3 档后性能为 Lite（实际 {vm.Performance}）",
+                    vm.Performance == YunoPDF.Models.PerfProfile.Lite);
+            }
+
+            dlg.Close();
+            vm.Performance = beforePerf;
+            Pump(2);
+        }
+
         // ── 5. 截图看按钮到底在哪 ─────────────────────────────────────
         using (var frame = win.CaptureRenderedFrame())
         {
@@ -353,9 +520,12 @@ internal static class Program
         Console.WriteLine("--- 工具条控件位置（窗口坐标） ---");
         foreach (string name in new[]
                  {
-                     "Dock", "HorizontalBar", "VerticalBar", "PenButton", "HighlighterButton",
-                     "EraserButton", "PrevButton", "PageNumberButton", "NextButton",
+                     "Dock", "HorizontalBar", "VerticalBar",
+                     "PrevButton", "PageNumberButton", "NextButton",
+                     "PenButton", "HighlighterButton", "EraserButton", "UndoButton",
+                     "HandButton", "SelectButton",
                      "LockButton", "ThemeButton", "ExportButton", "MoreButton",
+                     "ScrollBarRight", "ScrollBarBottom",
                      "CornerLeft", "CornerRight", "TitleBar", "PageView",
                  })
         {
