@@ -19,6 +19,9 @@ public partial class AboutWindow : Window
         CloseButton2.Click += (_, _) => Close();
         NoticesButton.Click += (_, _) => OpenNotices();
         LicenseButton.Click += (_, _) => OpenLicense();
+
+        // 关于页是大对话框：留白只吞掉点击、不关闭，避免误触就消失
+        PopupChrome.Attach(this, closeOnBlank: false);
     }
 
     /// <summary>
