@@ -3,6 +3,7 @@ using Avalonia.Media;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using YunoPDF.Ink;
+using YunoPDF.Localization;
 using YunoPDF.Models;
 using YunoPDF.Rendering;
 using YunoPDF.Services;
@@ -44,6 +45,21 @@ public sealed partial class MainViewModel : ObservableObject
         ReaderBackground = palette.Background;
         PageChrome = palette.PageChrome;
         IsNightMode = palette.IsDark;
+
+        // 语言切换要连带刷新状态栏 / 工具提示 / 锁定文案这些"活的"字符串；
+        // 纯 XAML 文案由 Loc.Proxy 的索引器绑定自行刷新。
+        Loc.Changed += OnLanguageChanged;
+        Loc.Set(settings.Language);
+    }
+
+    /// <summary>语言变化：通知所有派生文案重新取值。</summary>
+    private void OnLanguageChanged()
+    {
+        OnPropertyChanged(nameof(ToolHint));
+        OnPropertyChanged(nameof(DockLockCaption));
+        OnPropertyChanged(nameof(LanguageName));
+        OnPropertyChanged(nameof(PerformanceLabel));
+        OnPropertyChanged(nameof(Status));
     }
 
     // ───────────── 文档 ─────────────
@@ -68,6 +84,8 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(FileLabel));
             OnPropertyChanged(nameof(CanGoPrevious));
             OnPropertyChanged(nameof(CanGoNext));
+            OnPropertyChanged(nameof(CanUndo));
+            OnPropertyChanged(nameof(ScrollProgress));
         }
     }
 
@@ -79,7 +97,7 @@ public sealed partial class MainViewModel : ObservableObject
         ? t
         : _session is null ? "YunoPDF" : Path.GetFileNameWithoutExtension(_session.FilePath);
 
-    public string FileLabel => _session is null ? "尚未打开文档" : Path.GetFileName(_session.FilePath);
+    public string FileLabel => _session is null ? Loc.T("file.none") : Path.GetFileName(_session.FilePath);
 
     public string WindowTitle => _session is null ? "YunoPDF" : $"{Title} — YunoPDF";
 
@@ -118,13 +136,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            PublishStatus("正在打开…");
+            PublishStatus(Loc.T("status.opening"));
             var bytes = await File.ReadAllBytesAsync(path).ConfigureAwait(false);
 
             var backend = await Task.Run(() => (IPdfBackend)new PdfiumBackend(bytes)).ConfigureAwait(false);
             var ink = InkStore.Load(path, bytes);
 
-            var session = new DocumentSession(path, bytes, backend, ink, cacheBudget: 512L * 1024 * 1024);
+            var session = new DocumentSession(path, bytes, backend, ink, cacheBudget: YunoPDF.Services.PerfPolicy.PageCacheBudgetBytes);
             session.PageChanged += () =>
             {
                 _pageNumber = session.CurrentPage + 1;
@@ -145,16 +163,16 @@ public sealed partial class MainViewModel : ObservableObject
                 AppSettingsStore.Save(_settings);
 
                 if (ink.IsMismatched)
-                    PublishStatus("批注文件与当前 PDF 不匹配（可能替换过文件），已按页码载入，请留意");
+                    PublishStatus(Loc.T("status.mismatch"));
                 else
-                    PublishStatus($"已打开 {Path.GetFileName(path)}，共 {session.PageCount} 页");
+                    PublishStatus(Loc.F("status.opened", Path.GetFileName(path), session.PageCount));
 
                 DocumentOpened?.Invoke();
             });
         }
         catch (Exception ex)
         {
-            await Dispatcher.UIThread.InvokeAsync(() => PublishStatus($"打开失败：{ex.Message}"));
+            await Dispatcher.UIThread.InvokeAsync(() => PublishStatus(Loc.F("status.openFailed", ex.Message)));
         }
     }
 
@@ -166,13 +184,13 @@ public sealed partial class MainViewModel : ObservableObject
     {
         try
         {
-            PublishStatus("正在打开…");
+            PublishStatus(Loc.T("status.opening"));
 
             byte[] bytes = File.ReadAllBytes(path);
             var backend = new PdfiumBackend(bytes);
             var ink = InkStore.Load(path, bytes);
 
-            var session = new DocumentSession(path, bytes, backend, ink, cacheBudget: 512L * 1024 * 1024);
+            var session = new DocumentSession(path, bytes, backend, ink, cacheBudget: YunoPDF.Services.PerfPolicy.PageCacheBudgetBytes);
             session.PageChanged += () =>
             {
                 _pageNumber = session.CurrentPage + 1;
@@ -191,14 +209,14 @@ public sealed partial class MainViewModel : ObservableObject
             AppSettingsStore.Save(_settings);
 
             PublishStatus(ink.IsMismatched
-                ? "批注文件与当前 PDF 不匹配（可能替换过文件），已按页码载入，请留意"
-                : $"已打开 {Path.GetFileName(path)}，共 {session.PageCount} 页");
+                ? Loc.T("status.mismatch")
+                : Loc.F("status.opened", Path.GetFileName(path), session.PageCount));
 
             DocumentOpened?.Invoke();
         }
         catch (Exception ex)
         {
-            PublishStatus($"打开失败：{ex.Message}");
+            PublishStatus(Loc.F("status.openFailed", ex.Message));
         }
     }
 
@@ -239,6 +257,7 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(IsHighlighterTool));
             OnPropertyChanged(nameof(IsEraserTool));
             OnPropertyChanged(nameof(IsHandTool));
+            OnPropertyChanged(nameof(IsSelectTool));
             OnPropertyChanged(nameof(IsAnnotationMode));
             OnPropertyChanged(nameof(ToolHint));
         }
@@ -248,17 +267,19 @@ public sealed partial class MainViewModel : ObservableObject
     public bool IsHighlighterTool => _currentTool == InkTool.Highlighter;
     public bool IsEraserTool => _currentTool == InkTool.Eraser;
     public bool IsHandTool => _currentTool == InkTool.Hand;
+    public bool IsSelectTool => _currentTool == InkTool.Select;
 
-    /// <summary>批注模式 = 任一绘制工具被选中（手形拖动不属于批注）。</summary>
+    /// <summary>批注模式 = 任一绘制工具被选中（手形拖动、选择文本都不属于批注）。</summary>
     public bool IsAnnotationMode => _currentTool is InkTool.Pen or InkTool.Highlighter or InkTool.Eraser;
 
     public string ToolHint => _currentTool switch
     {
-        InkTool.Pen => "水性笔：单指书写 · 双指平移",
-        InkTool.Highlighter => "荧光笔：单指涂抹 · 双指平移",
-        InkTool.Eraser => "橡皮：划过即可擦除笔画",
-        InkTool.Hand => "拖动模式：单指拖动画布 · 双指缩放",
-        _ => "阅读模式：单指上下滚动 · 双指缩放 · 多指横滑翻页",
+        InkTool.Pen => Loc.T("hint.pen"),
+        InkTool.Highlighter => Loc.T("hint.highlighter"),
+        InkTool.Eraser => Loc.T("hint.eraser"),
+        InkTool.Hand => Loc.T("hint.hand"),
+        InkTool.Select => Loc.T("hint.select"),
+        _ => Loc.T("hint.read"),
     };
 
     public void SelectReadMode() => CurrentTool = InkTool.None;
@@ -362,6 +383,8 @@ public sealed partial class MainViewModel : ObservableObject
             OnPropertyChanged(nameof(IsDockVertical));
             OnPropertyChanged(nameof(DockMargin));
             OnPropertyChanged(nameof(ReaderPadding));
+            OnPropertyChanged(nameof(ScrollBarRightMargin));
+            OnPropertyChanged(nameof(ScrollBarBottomMargin));
             OnPropertyChanged(nameof(DockHAlign));
             OnPropertyChanged(nameof(DockVAlign));
             SaveLater();
@@ -381,6 +404,28 @@ public sealed partial class MainViewModel : ObservableObject
     };
 
     /// <summary>
+    /// 右侧竖向进度条的边距：工具栏停底部时下端抬到工具栏之上，
+    /// 停右侧时整条左移到工具条左边，避免滑块压在按钮上。
+    /// </summary>
+    public Thickness ScrollBarRightMargin => _dockEdge switch
+    {
+        DockEdge.Right => new Thickness(0, 0, 128, 16),
+        DockEdge.Left => new Thickness(0, 0, 0, 16),
+        _ => new Thickness(0, 0, 0, 112),
+    };
+
+    /// <summary>
+    /// 底部横向进度条的边距：工具栏停底部时抬到工具栏之上；
+    /// 停侧边时贴底但让开那一侧的工具条。
+    /// </summary>
+    public Thickness ScrollBarBottomMargin => _dockEdge switch
+    {
+        DockEdge.Left => new Thickness(124, 0, 34, 16),
+        DockEdge.Right => new Thickness(34, 0, 124, 16),
+        _ => new Thickness(0, 0, 34, 112),
+    };
+
+    /// <summary>
     /// 阅读区为了让开停靠条而留的内边距。
     /// 底部 112（工具条 76 + 外边距 + 页码芯片空间）；侧边 118。
     /// </summary>
@@ -388,7 +433,8 @@ public sealed partial class MainViewModel : ObservableObject
     {
         DockEdge.Left => new Thickness(118, 0, 0, 0),
         DockEdge.Right => new Thickness(0, 0, 118, 0),
-        _ => new Thickness(0, 0, 0, 112),
+        // 底部停靠：右侧让出常驻进度条（30 + 8），下方让出进度条 + 工具条（76 + 页码芯片）
+        _ => new Thickness(0, 0, 38, 150),
     };
 
     /// <summary>
@@ -429,7 +475,77 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>Segoe 图标：E72E = 锁，E785 = 解锁。</summary>
     public string DockLockGlyph => _isDockLocked ? "\uE72E" : "\uE785";
-    public string DockLockCaption => _isDockLocked ? "已锁定" : "可拖动";
+    public string DockLockCaption => Loc.T(_isDockLocked ? "lock.locked" : "lock.unlocked");
+
+    // ───────────── 语言 / 性能 ─────────────
+
+    /// <summary>当前语言（可能是 Auto）。设置它会立即切换界面语言并持久化。</summary>
+    public AppLanguage Language
+    {
+        get => Loc.Requested;
+        set
+        {
+            if (Loc.Requested == value) return;
+
+            Loc.Set(value);
+            _settings.Language = value;
+            AppSettingsStore.Save(_settings);
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LanguageName));
+            Status = Loc.F("status.langSwitched", Loc.NameOf(value));
+        }
+    }
+
+    /// <summary>语言在选择器 / 更多菜单里的显示名。</summary>
+    public string LanguageName => Loc.NameOf(Loc.Requested);
+
+    /// <summary>是否显示右侧 / 底部的常驻阅读进度条。</summary>
+    public bool ShowScrollBars
+    {
+        get => _settings.ShowScrollBars;
+        set
+        {
+            if (_settings.ShowScrollBars == value) return;
+
+            _settings.ShowScrollBars = value;
+            AppSettingsStore.Save(_settings);
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>性能档位；选择后立即生效（无需重启）。</summary>
+    public PerfProfile Performance
+    {
+        get => PerfPolicy.Requested;
+        set
+        {
+            if (PerfPolicy.Requested == value) return;
+
+            PerfPolicy.Apply(value);
+            _settings.PerfProfile = value;
+            AppSettingsStore.Save(_settings);
+
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(PerformanceLabel));
+            OnPropertyChanged(nameof(PerformanceDetail));
+            Session?.NotifyPerformanceChanged();
+        }
+    }
+
+    /// <summary>性能档位显示名（Auto 会括注实际判定结果）。</summary>
+    public string PerformanceLabel => PerfPolicy.Requested switch
+    {
+        PerfProfile.Full => Loc.T("perf.full"),
+        PerfProfile.Lite => Loc.T("perf.lite"),
+        _ => Loc.T("perf.auto"),
+    };
+
+    /// <summary>Auto 时的判定依据，例如"4 核 / 3.9 GB"。</summary>
+    public string PerformanceDetail => PerfPolicy.Requested == PerfProfile.Auto
+        ? Loc.F("perf.autoHint", PerfPolicy.Effective == PerfProfile.Lite ? Loc.T("perf.lite") : Loc.T("perf.full"))
+          + (PerfPolicy.AutoReason.Length > 0 ? $" · {PerfPolicy.AutoReason}" : string.Empty)
+        : string.Empty;
 
     // ───────────── 主题 ─────────────
 
@@ -455,7 +571,14 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public string ThemeName => ReaderPalette.From(_theme).Name;
+    /// <summary>当前阅读背景的名称（随界面语言切换）。</summary>
+    public string ThemeName => _theme switch
+    {
+        ReaderTheme.Sepia => Loc.T("theme.sepia"),
+        ReaderTheme.Green => Loc.T("theme.green"),
+        ReaderTheme.Night => Loc.T("theme.night"),
+        _ => Loc.T("theme.paper"),
+    };
     public bool IsPaperTheme => _theme == ReaderTheme.Paper;
     public bool IsSepiaTheme => _theme == ReaderTheme.Sepia;
     public bool IsGreenTheme => _theme == ReaderTheme.Green;
@@ -502,17 +625,97 @@ public sealed partial class MainViewModel : ObservableObject
 
     // ───────────── 状态栏 ─────────────
 
-    private string _status = "就绪";
+    private string? _statusOverride;
+
     public string Status
     {
-        get => _status;
-        private set => SetProperty(ref _status, value);
+        get => _statusOverride ?? Loc.T("status.ready");
+        private set
+        {
+            _statusOverride = value;
+            OnPropertyChanged();
+        }
     }
 
     private void PublishStatus(string text) => Status = text;
 
     /// <summary>供 View 层写状态栏（ViewModel 的 setter 是私有的）。</summary>
     public void SetStatusPublic(string text) => Status = text;
+
+    // ───────────── 撤销 ─────────────
+
+    /// <summary>撤销栈是否有内容（工具栏撤销按钮的可用状态）。</summary>
+    public bool CanUndo => _session?.CanUndo == true;
+
+    /// <summary>撤销上一笔，并立刻把改动排进自动保存。</summary>
+    public void Undo()
+    {
+        if (_session is null) return;
+
+        if (!_session.CanUndo)
+        {
+            PublishStatus(Loc.T("status.undoEmpty"));
+            return;
+        }
+
+        _session.Undo();
+        MarkInkDirty();
+        PublishStatus(Loc.T("status.undone"));
+        OnPropertyChanged(nameof(CanUndo));
+    }
+
+    /// <summary>选中文字后复制到剪贴板（选择工具松手时调用）。</summary>
+    public async void CopySelection(string text, Avalonia.Input.Platform.IClipboard? clipboard)
+    {
+        if (string.IsNullOrEmpty(text))
+        {
+            PublishStatus(Loc.T("status.nothingSelected"));
+            return;
+        }
+
+        try
+        {
+            if (clipboard is not null)
+                await clipboard.SetTextAsync(text);
+        }
+        catch
+        {
+            // 剪贴板被别的进程占用时静默失败，仍给出提示
+        }
+
+        PublishStatus(Loc.F("status.copied", text.Length));
+    }
+
+    /// <summary>滚动进度（0..1），右侧与底部指示条绑定。</summary>
+    public double ScrollProgress => _scrollProgress;
+
+    /// <summary>由画布在视口/滚动变化时回调，刷新进度条位置。</summary>
+    public void SyncScrollProgress(double progress)
+    {
+        double clamped = Math.Clamp(progress, 0, 1);
+        if (Math.Abs(clamped - _scrollProgress) < 0.0002) return;
+
+        _scrollProgress = clamped;
+        OnPropertyChanged(nameof(ScrollProgress));
+        OnPropertyChanged(nameof(ScrollPercentLabel));
+    }
+
+    private double _scrollProgress;
+
+    /// <summary>进度条上的百分比文字。</summary>
+    public string ScrollPercentLabel => $"{Math.Round(ScrollProgress * 100)}%";
+
+    /// <summary>拖动进度条：跳转到文档的对应位置（0..1）。</summary>
+    public void SeekScrollProgress(double progress)
+    {
+        _session?.SeekProgress(progress);
+    }
+
+    /// <summary>设置变化（语言/性能）后让会话重建缓存。</summary>
+    public void NotifyPerformanceChanged()
+    {
+        Session?.NotifyPerformanceChanged();
+    }
 
     private void SaveLater()
     {
@@ -566,7 +769,7 @@ public sealed partial class MainViewModel : ObservableObject
 
     public void OnWindowOpened()
     {
-        PublishStatus("准备就绪 · 工具栏默认锁定在底部");
+        PublishStatus(Loc.T("status.readyHint"));
 
         _ = Task.Run(() =>
         {
