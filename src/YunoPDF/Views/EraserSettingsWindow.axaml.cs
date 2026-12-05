@@ -44,6 +44,7 @@ public partial class EraserSettingsWindow : Window
         BuildLevels();
         WireEvents();
         UpdatePreview();
+        PopupChrome.Attach(this);
     }
 
     private void BuildLevels()
