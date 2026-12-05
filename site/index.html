@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>YunoPDF — 为 Windows 大屏触屏设计的 PDF 阅读与批注工具</title>
+<meta name="description" content="YunoPDF 是一款触屏优先的 Windows PDF 阅读器：Word 式连续滚动、单指书写、双指缩放、多指横滑翻页、五级橡皮、导出带笔迹的 PDF。开源，MIT 许可。" />
+<meta name="theme-color" content="#0d0e12" />
+<meta property="og:title" content="YunoPDF — 触屏优先的 PDF 阅读与批注工具" />
+<meta property="og:description" content="为 Windows 大屏触屏设计：连续滚动、手写批注、双指缩放、导出带笔迹的 PDF。" />
+<meta property="og:image" content="assets/shot-ink.png" />
+<link rel="icon" href="assets/favicon.png" />
+<link rel="apple-touch-icon" href="assets/app-256.png" />
+<link rel="stylesheet" href="styles.css" />
+<script>
+  // 在首帧之前打好标记：只有确认 JS 可用，才启用"滚动入场"的初始隐藏态。
+  // 反过来（CSS 里默认隐藏）一旦脚本报错，整页就永远空白。
+  document.documentElement.classList.add('js-reveal');
+</script>
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="nav" id="nav">
+  <div class="nav-in">
+    <a class="brand" href="#top">
+      <img src="assets/app-64.png" alt="" width="30" height="30" />
+      <span>YunoPDF</span>
+    </a>
+    <nav class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#screens">截图</a>
+      <a href="#gestures">手势</a>
+      <a href="#install">下载</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="themeBtn" title="切换亮/暗色" aria-label="切换亮/暗色">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" fill="currentColor"/></svg>
+      </button>
+      <a class="btn btn-ghost" href="https://github.com/EllenJoeMiku/YunoPDF" target="_blank" rel="noopener">
+        <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        GitHub
+      </a>
+      <a class="btn btn-solid" href="https://1812265476.share.123pan.cn/123pan/JdH8Vv-2hIWv" target="_blank" rel="noopener">下载</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <!-- ============ HERO ============ -->
+  <section class="hero" id="top">
+    <div class="hero-bg" aria-hidden="true">
+      <div class="blob b1"></div>
+      <div class="blob b2"></div>
+      <div class="grid-lines"></div>
+    </div>
+    <div class="wrap hero-in">
+      <div class="hero-copy">
+        <div class="pill reveal">
+          <span class="dot"></span>
+          v1.5.0 · MIT 开源 · 仅 Windows x64
+        </div>
+        <h1 class="reveal">
+          把 PDF 当成<span class="mark">纸</span>来写。
+        </h1>
+        <p class="lede reveal">
+          YunoPDF 是一款为 <strong>Windows 大屏触屏设备</strong>设计的 PDF 阅读与批注工具。
+          没有侧边栏、没有层层菜单 —— 一屏之内，手指就是笔。
+        </p>
+        <div class="cta reveal">
+          <a class="btn btn-solid btn-lg" href="https://1812265476.share.123pan.cn/123pan/JdH8Vv-2hIWv" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            下载 YunoPDF
+          </a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/EllenJoeMiku/YunoPDF" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            查看源码
+          </a>
+        </div>
+        <dl class="hero-facts reveal">
+          <div><dt>49 MB</dt><dd>单文件，免装 .NET</dd></div>
+          <div><dt>0 依赖</dt><dd>解压即用</dd></div>
+          <div><dt>MIT</dt><dd>源码可审计</dd></div>
+        </dl>
+      </div>
+
+      <div class="hero-shot reveal">
+        <div class="fake-window">
+          <div class="fw-bar"><span></span><span></span><span></span><em>YunoPDF — 论文.pdf</em></div>
+          <img src="assets/shot-ink.png" alt="YunoPDF 主界面：整页文档，画布上有蓝色手写笔迹与黄色荧光笔高亮，底部是毛玻璃工具条" width="1280" height="860" />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FEATURE CARDS ============ -->
+  <section class="sec" id="features">
+    <div class="wrap">
+      <p class="kicker reveal">为什么是触屏优先</p>
+      <h2 class="reveal">Windows 上缺的不是 PDF 阅读器，<br />是<em>能用手写</em>的那一个。</h2>
+      <p class="sub reveal">桌面软件的鼠标逻辑搬到平板上总差一口气：按钮太小、翻页太生硬、笔迹发飘。YunoPDF 从第一行代码就按手指设计。</p>
+
+      <div class="cards">
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>Word 式连续滚动</h3>
+          <p>所有页自上而下排成一卷，单指上下滑动就像翻纸质文档。缩放到 0.25×–6×，页面永远居中，不会莫名其妙偏到右边去。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 17c3-6 6 2 9-4s6 2 9-3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+          </div>
+          <h3>真·手写笔迹</h3>
+          <p>Catmull-Rom 转三次贝塞尔平滑，圆头圆角描边。快速连笔不断线、急转弯不空心 —— 这两点是我们要跑数值脚本逐像素验的。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v18M3 12h18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".45"/></svg>
+          </div>
+          <h3>双指缩放，多指翻页</h3>
+          <p>捏合缩放带焦点锚定（手指下的那个字不会跑）。双指 / 三指横滑翻页，带惯性；单指横滑只平移，不误翻。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="14" width="18" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 10h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>工具条能吸边</h3>
+          <p>默认贴底，长按可拖到左/右侧自动转成竖排。锁定后怎么碰都不动，解锁才听手指的 —— 大屏上最烦的就是误触拖走工具条。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 19 8 8l8 8-3 3H5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 5l5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <h3>水性笔 / 荧光笔分离</h3>
+          <p>两个独立按钮，各自记住颜色与粗细。再点一次同一支笔只弹参数面板，不会把你踢回阅读模式 —— 写到一半被打断最烦。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h9l4 4v12H6z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M9 13l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>导出带笔迹的 PDF</h3>
+          <p>「另存为带批注 PDF」把墨迹写成<strong>矢量路径</strong>塞回页面内容流，不是贴一层图。发给别人照样清晰，放大不糊。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <h3>五级橡皮 + 滑动清页</h3>
+          <p>再点橡皮弹出五档粗细；下面一条滑块，拖到底就清空本页笔迹（可撤销）。想重来一遍不用逐笔擦。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3a9 9 0 0 0 0 18Z" fill="currentColor" opacity=".6"/></svg>
+          </div>
+          <h3>四种护眼底色</h3>
+          <p>纸白、羊皮纸、浅绿、夜间反相。背景色独立于系统主题，夜里看不刺眼，白天不惨白。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M8 3h8v2H8zM8 19h8v2H8zM10.8 5h2.4v14h-2.4z" fill="currentColor"/></svg>
+          </div>
+          <h3>框选文字随手复制</h3>
+          <p>工具条上那个 I 形光标就是选文工具：拖一个框，框里的文字直接进剪贴板。不弹窗、不改文件，选完接着读。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="6" y="7" width="2.6" height="10" rx="1.3" fill="currentColor"/><path d="M12 12h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <h3>常驻进度条</h3>
+          <p>右侧和底部各有一条可拖动的进度条，永远不自动隐藏。几百页的规格书里想跳到某处，直接拖比翻页快得多。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18" fill="none" stroke="currentColor" stroke-width="1.4" opacity=".8"/></svg>
+          </div>
+          <h3>五种界面语言</h3>
+          <p>简体中文 / 繁體中文 / English / 日本語 / 한국어。默认跟着 Windows 显示语言走，也能在「更多 → 语言」里随时改，改完立即生效。</p>
+        </article>
+
+        <article class="card reveal">
+          <div class="ci">
+            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </div>
+          <h3>老机器也能跑</h3>
+          <p>「更多 → 性能档位」三选一：自动（按 CPU 核心与内存判定）、完整、精简。精简档关阴影、限光栅倍率与帧率，十年前的平板也跟手。</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SCREENSHOTS ============ -->
+  <section class="sec sec-alt" id="screens">
+    <div class="wrap">
+      <p class="kicker reveal">界面一览</p>
+      <h2 class="reveal">极简，但该有的都在。</h2>
+      <p class="sub reveal">点任意一张可放大。所有截图都是真实渲染帧，不是设计稿。</p>
+
+      <div class="gallery">
+        <button class="shot wide reveal" data-src="assets/shot-scrolled.png">
+          <img src="assets/shot-scrolled.png" alt="连续滚动：一屏内同时看到第 1 页尾部与第 2 页开头" loading="lazy" />
+          <span class="cap">连续滚动 · 一屏多页</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-dock-left.png">
+          <img src="assets/shot-dock-left.png" alt="工具条停靠在左侧，按钮自动转成竖排" loading="lazy" />
+          <span class="cap">工具条左吸边 · 竖排</span>
+        </button>
+      </div>
+
+      <div class="gallery gallery-dialog">
+        <button class="shot reveal" data-src="assets/shot-empty.png">
+          <img src="assets/shot-empty.png" alt="空状态：居中大图标与打开 PDF 按钮" loading="lazy" />
+          <span class="cap">空状态</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-brush-pen.png">
+          <img src="assets/shot-brush-pen.png" alt="水性笔参数面板：色板、粗细滑块、不透明度、实时预览" loading="lazy" />
+          <span class="cap">水性笔参数</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-brush-highlighter.png">
+          <img src="assets/shot-brush-highlighter.png" alt="荧光笔参数面板：混合模式与文字遮罩开关" loading="lazy" />
+          <span class="cap">荧光笔参数</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-eraser.png">
+          <img src="assets/shot-eraser.png" alt="橡皮设置：五级粗细与滑动清除滑块" loading="lazy" />
+          <span class="cap">橡皮 · 五级 + 清页</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-page-jump.png">
+          <img src="assets/shot-page-jump.png" alt="跳页窗口：九宫格数字键盘" loading="lazy" />
+          <span class="cap">跳页键盘</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-more.png">
+          <img src="assets/shot-more.png" alt="更多菜单：另存为带笔迹 PDF、语言、性能档位、关于" loading="lazy" />
+          <span class="cap">更多菜单</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-language.png">
+          <img src="assets/shot-language.png" alt="语言选择：跟随系统与简体中文、繁體中文、English、日本語、한국어" loading="lazy" />
+          <span class="cap">语言 · 五种</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-performance.png">
+          <img src="assets/shot-performance.png" alt="性能档位：自动、完整效果、流畅优先，并显示检测到的硬件" loading="lazy" />
+          <span class="cap">性能 · 三档</span>
+        </button>
+        <button class="shot reveal" data-src="assets/shot-about.png">
+          <img src="assets/shot-about.png" alt="关于页：功能列表与开源组件许可" loading="lazy" />
+          <span class="cap">关于 · 开源声明</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GESTURES ============ -->
+  <section class="sec" id="gestures">
+    <div class="wrap">
+      <p class="kicker reveal">手势表</p>
+      <h2 class="reveal">每个动作都有唯一含义。</h2>
+      <p class="sub reveal">批注模式下最容易打架：单指要写字、双指要平移。我们用状态机把它们拆开，第二根手指落下会<strong>撤回刚起笔的那一笔</strong>，而不是留下半条线。</p>
+
+      <div class="gest-grid">
+        <div class="gest reveal">
+          <div class="g-finger"><span></span></div>
+          <h4>单指上下拖</h4>
+          <p>连续滚动，松手带惯性</p>
+        </div>
+        <div class="gest reveal">
+          <div class="g-finger"><span></span><span></span></div>
+          <h4>双指捏合</h4>
+          <p>缩放 0.25×–6×，焦点锚定</p>
+        </div>
+        <div class="gest reveal">
+          <div class="g-finger"><span></span><span></span></div>
+          <h4>双指 / 三指横滑</h4>
+          <p>上一页 / 下一页</p>
+        </div>
+        <div class="gest reveal">
+          <div class="g-finger pen"><span></span></div>
+          <h4>笔尖单指</h4>
+          <p>书写（批注模式下）</p>
+        </div>
+        <div class="gest reveal">
+          <div class="g-finger"><span></span><span></span></div>
+          <h4>批注中双指</h4>
+          <p>平移画布 / 缩放</p>
+        </div>
+        <div class="gest reveal">
+          <div class="g-finger hold"><span></span></div>
+          <h4>长按工具条</h4>
+          <p>解锁后拖动换边停靠</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SPEC ============ -->
+  <section class="sec sec-alt" id="spec">
+    <div class="wrap">
+      <div class="spec-in">
+        <div class="spec-copy">
+          <p class="kicker reveal">技术底子</p>
+          <h2 class="reveal">小，但每块都挑得认真。</h2>
+          <p class="sub reveal">渲染走 SkiaSharp，解析走 PDFium（BSD-3，可商用、可再分发）。全部依赖都是宽松许可，源码打包就能构建。</p>
+
+          <ul class="spec-list">
+            <li class="reveal"><b>Avalonia UI 11.3</b><span>Avalonia 11.3.23 · MIT</span></li>
+            <li class="reveal"><b>PDFium</b><span>PDFiumCore 4688 · Apache-2.0 / PDFium BSD-3</span></li>
+            <li class="reveal"><b>SkiaSharp</b><span>2.88.9 · MIT / 内嵌 Skia BSD-3</span></li>
+            <li class="reveal"><b>运行时</b><span>.NET 8 自包含，无需预装</span></li>
+            <li class="reveal"><b>批注存储</b><span>独立 <code>.yunoink</code> JSON，不动原文件</span></li>
+          </ul>
+        </div>
+
+        <div class="spec-table reveal">
+          <table>
+            <tbody>
+              <tr><th>系统</th><td>Windows 10 1809 及以上 / Windows 11</td></tr>
+              <tr><th>架构</th><td>x64</td></tr>
+              <tr><th>体积</th><td>49 MB（单文件自包含）</td></tr>
+              <tr><th>安装</th><td>免安装，双击运行</td></tr>
+              <tr><th>触屏</th><td>支持 WM_POINTER 压感 / 笔；已关系统长按与甩动手势</td></tr>
+              <tr><th>快捷键</th><td>Ctrl+O 打开 · Ctrl+S 另存带笔迹 · Ctrl+Z/Y 撤销重做 · Ctrl+=/- 缩放</td></tr>
+              <tr><th>数据位置</th><td><code>%LOCALAPPDATA%\YunoPDF\</code></td></tr>
+              <tr><th>许可</th><td>应用 MIT · 第三方署名见 THIRD-PARTY-NOTICES</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ INSTALL ============ -->
+  <section class="sec" id="install">
+    <div class="wrap">
+      <p class="kicker reveal">下载与安装</p>
+      <h2 class="reveal">三步，不用管理员权限。</h2>
+
+      <ol class="steps">
+        <li class="reveal">
+          <span class="num">1</span>
+          <h3>下载压缩包</h3>
+          <p>从网盘下载 <code>YunoPDF-1.5.0-win-x64.zip</code>（约 44 MB）。</p>
+        </li>
+        <li class="reveal">
+          <span class="num">2</span>
+          <h3>解压到任意目录</h3>
+          <p>建议放在非系统盘。exe 是自包含单文件，环境里没有 .NET 也能跑。</p>
+        </li>
+        <li class="reveal">
+          <span class="num">3</span>
+          <h3>双击 YunoPDF.exe</h3>
+          <p>首次运行若被 SmartScreen 拦截，点「更多信息」→「仍要运行」。原因见下方常见问题。</p>
+        </li>
+      </ol>
+
+      <div class="dl-band reveal">
+        <div class="dl-copy">
+          <h3>准备好试试了吗？</h3>
+          <p>当前版本 v1.5.0 · 2026-12 · Windows x64</p>
+        </div>
+        <div class="dl-actions">
+          <a class="btn btn-solid btn-lg" href="https://1812265476.share.123pan.cn/123pan/JdH8Vv-2hIWv" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 3v11m0 0 4-4m-4 4-4-4M4 19h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            网盘下载
+          </a>
+          <a class="btn btn-ghost btn-lg" href="https://github.com/EllenJoeMiku/YunoPDF" target="_blank" rel="noopener">
+            <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+            GitHub 源码
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="sec sec-alt" id="faq">
+    <div class="wrap">
+      <p class="kicker reveal">常见问题</p>
+      <h2 class="reveal">你可能想问的。</h2>
+
+      <div class="faq">
+        <details class="reveal">
+          <summary>为什么 Windows 会弹 SmartScreen「未知发布者」？</summary>
+          <p>因为安装包没有花钱买<strong>代码签名证书</strong>。SmartScreen 的判定依据是「这个文件有没有可信发布者的数字签名」，未签名的 exe 无论作者是谁、代码多干净，首次运行都会提示。改版本信息、写公司名都绕不过去，这是系统层面的信任问题。</p>
+          <p>点「更多信息」→「仍要运行」即可。想彻底消除，需要给 exe 做 EV / OV 代码签名，或通过 winget / Microsoft Store 分发。源码完全公开，你可以自己编译一份来比对。</p>
+        </details>
+
+        <details class="reveal">
+          <summary>批注会写进 PDF 原文件吗？</summary>
+          <p>默认不会。墨迹独立存在同目录的 <code>.yunoink</code>（JSON）里，按内容哈希与 PDF 绑定；PDF 被替换时会提示不匹配，不会张冠李戴。</p>
+          <p>想让别人直接看到批注，用「另存为带笔迹的 PDF」，会生成一份新文件，墨迹写成矢量路径合并进页面。</p>
+        </details>
+
+        <details class="reveal">
+          <summary>荧光笔会盖住文字吗？</summary>
+          <p>默认只涂在文字行下方（文字遮罩），且用 Multiply 混合模式，看起来像真的马克笔。如果那一块根本没有文字（图片区、页边），它会自动不裁剪 —— 宁可溢出，也不会把整笔吞掉。</p>
+        </details>
+
+        <details class="reveal">
+          <summary>没有触屏、只用鼠标能用吗？</summary>
+          <p>能。滚轮滚动（Ctrl+滚轮缩放）、拖动平移、左键书写都支持。只是这套交互的手感是为手指调的，热区按 44px 起算。</p>
+        </details>
+
+        <details class="reveal">
+          <summary>支持手写笔压感吗？</summary>
+          <p>识别 WM_POINTER 的 <code>pressure</code> 字段（0–1024），用于笔迹宽度调制。笔的侧键、橡皮端也会被识别。触摸输入没有压感时会退化为恒定宽度。</p>
+        </details>
+
+        <details class="reveal">
+          <summary>能自己编译吗？</summary>
+          <p>可以。需要 .NET 8 SDK，<code>dotnet build src/YunoPDF/YunoPDF.csproj -c Release</code> 即可。GitHub 仓库里有完整测试工具：冒烟测试、Headless 点击测试、真实 Win32 消息验证、笔迹像素分析脚本。</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ OPEN SOURCE ============ -->
+  <section class="sec" id="oss">
+    <div class="wrap oss-in">
+      <div class="oss-copy reveal">
+        <p class="kicker">开源</p>
+        <h2>代码在这里，欢迎挑毛病。</h2>
+        <p class="sub">应用本体 MIT。内置组件的许可见仓库里的 <code>THIRD-PARTY-NOTICES.txt</code>，程序「关于」页也能一键打开。</p>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/EllenJoeMiku/YunoPDF" target="_blank" rel="noopener">
+          <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.81.06 1.23.83 1.23.83.72 1.23 1.88.88 2.34.67.07-.52.28-.88.51-1.08-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          EllenJoeMiku/YunoPDF
+        </a>
+      </div>
+      <div class="oss-badges reveal">
+        <div class="badge"><img src="assets/pdf-icon-256.png" alt="" width="44" height="44" /><div><b>PDF 文件图标</b><span>安装后可关联 .pdf</span></div></div>
+        <div class="badge"><img src="assets/app-256.png" alt="" width="44" height="44" /><div><b>应用图标</b><span>多尺寸 ico，含 256px</span></div></div>
+        <div class="badge"><span class="mk">MIT</span><div><b>应用许可</b><span>自由使用、修改、再分发</span></div></div>
+        <div class="badge"><span class="mk">BSD-3</span><div><b>PDFium</b><span>可商用，随附原文</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FINAL CTA ============ -->
+  <section class="final">
+    <div class="wrap final-in reveal">
+      <img src="assets/app-256.png" alt="" width="72" height="72" />
+      <h2>翻开第一页，然后写上去。</h2>
+      <p>免费 · 开源 · 不需要注册账号</p>
+      <div class="cta">
+        <a class="btn btn-solid btn-lg" href="https://1812265476.share.123pan.cn/123pan/JdH8Vv-2hIWv" target="_blank" rel="noopener">网盘下载</a>
+        <a class="btn btn-ghost btn-lg" href="https://github.com/EllenJoeMiku/YunoPDF" target="_blank" rel="noopener">前往 GitHub</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="foot-brand">
+      <img src="assets/app-64.png" alt="" width="26" height="26" />
+      <span>YunoPDF</span>
+    </div>
+    <p>© 2026 Arale · 应用代码 MIT 许可</p>
+    <div class="foot-links">
+      <a href="https://github.com/EllenJoeMiku/YunoPDF" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://1812265476.share.123pan.cn/123pan/JdH8Vv-2hIWv" target="_blank" rel="noopener">下载</a>
+      <a href="#faq">常见问题</a>
+    </div>
+  </div>
+</footer>
+
+<!-- lightbox -->
+<div class="lightbox" id="lightbox" hidden>
+  <button class="lb-close" id="lbClose" aria-label="关闭">×</button>
+  <img id="lbImg" alt="" />
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
