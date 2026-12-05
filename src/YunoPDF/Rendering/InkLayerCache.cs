@@ -25,11 +25,25 @@ public sealed class InkLayerCache : IDisposable
     private const int MaxDim = 6144;
 
     private SKBitmap? _layer;
+    private SKImage? _image;
     private LayerKey _key;
     private bool _valid;
 
     /// <summary>当前墨迹层（可能为 null：尚未构建）。</summary>
     public SKBitmap? Layer => _layer;
+
+    /// <summary>
+    /// 当前墨迹层的 <see cref="SKImage"/> 包装（只建一次）。
+    /// 调用方<b>不要 Dispose</b>，由本类在重建/释放时统一回收。
+    /// </summary>
+    public SKImage? Image
+    {
+        get
+        {
+            if (_layer is null) return null;
+            return _image ??= SKImage.FromBitmap(_layer);
+        }
+    }
 
     /// <summary>该层对应的缩放（用于把层贴回页面时校正像素比）。</summary>
     public float CachedScale => _key.Scale;
@@ -58,8 +72,16 @@ public sealed class InkLayerCache : IDisposable
 
         if (_layer is null || _layer.Width != w || _layer.Height != h)
         {
+            _image?.Dispose();
+            _image = null;
             _layer?.Dispose();
             _layer = new SKBitmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
+        }
+        else
+        {
+            // 同一张位图重画：旧图像包装持有的是旧内容快照，必须丢掉重建
+            _image?.Dispose();
+            _image = null;
         }
 
         using (var canvas = new SKCanvas(_layer))
@@ -75,6 +97,8 @@ public sealed class InkLayerCache : IDisposable
 
     public void Dispose()
     {
+        _image?.Dispose();
+        _image = null;
         _layer?.Dispose();
         _layer = null;
         _valid = false;
