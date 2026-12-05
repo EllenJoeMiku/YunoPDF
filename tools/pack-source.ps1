@@ -29,8 +29,13 @@ if (Test-Path $Output) { Remove-Item $Output -Force }
 $includes = @(
     'src',
     'tools',
+    'site',
     'docs',
     'README.md',
+    'README.en.md',
+    'README.zh-Hant.md',
+    'README.ja.md',
+    'README.ko.md',
     'LICENSE',
     'THIRD-PARTY-NOTICES.txt',
     '.gitignore',
@@ -38,8 +43,8 @@ $includes = @(
 )
 
 # 黑名单：即使落在白名单目录内也要剔除
-$excludeDirs  = @('bin', 'obj', 'dist', 'packages', 'local-nuget', '.appdata', '.dotnet-home', 'shots', '.vs', '_probe')
-$excludeFiles = @('*.user', '*.suo', '*.yunoink', 'crash.log', 'selftest.log', 'scaled_*.png')
+$excludeDirs  = @('bin', 'obj', 'dist', 'packages', 'local-nuget', '.appdata', '.dotnet-home', 'shots', '.vs', '_probe', '_dumpstrings', '_sigprobe')
+$excludeFiles = @('*.user', '*.suo', '*.yunoink', 'crash.log', 'selftest.log', 'scaled_*.png', '_measure.html', '_*.py')
 
 $staging = Join-Path ([System.IO.Path]::GetTempPath()) ("yunopdf-src-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $staging | Out-Null
@@ -97,7 +102,16 @@ YunoPDF $version -- 源码包
 测试
 ----
   dotnet run --project tools\SmokeTest\SmokeTest.csproj     # 核心逻辑 12 项
-  dotnet run --project tools\ClickTest\ClickTest.csproj     # 指针交互 33 项
+  dotnet run --project tools\ClickTest\ClickTest.csproj     # 指针交互 34 项
+
+多语说明
+--------
+  README.md（简体中文）/ README.zh-Hant.md / README.en.md / README.ja.md / README.ko.md
+
+介绍网站
+--------
+  site\ 是纯静态单页（无构建步骤），双击 site\index.html 即可本地预览，
+  也可以整个目录推到 GitHub Pages。站点的图标与截图由 tools\site_assets.py 生成。
 
 许可
 ----
