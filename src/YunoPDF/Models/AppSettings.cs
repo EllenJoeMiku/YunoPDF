@@ -34,6 +34,25 @@ public enum InkTool
     /// 手形是用户主动按下的模式，按钮高亮、状态栏给出提示，触屏上更符合直觉。
     /// </summary>
     Hand = 4,
+
+    /// <summary>
+    /// 选择文本：单指在页面上框选文字，松手后把选中的文字复制到剪贴板。
+    /// 只读操作，不产生墨迹，也不属于批注模式。
+    /// </summary>
+    Select = 5,
+}
+
+/// <summary>性能档位：让老设备跑得动，同时不牺牲新设备的效果。</summary>
+public enum PerfProfile
+{
+    /// <summary>自动：按逻辑处理器数量与物理内存推断，老机器自动降到 <see cref="Lite"/>。</summary>
+    Auto = 0,
+
+    /// <summary>完整效果：纸张阴影、预取、多页墨迹层全开。</summary>
+    Full = 1,
+
+    /// <summary>流畅优先：关纸张阴影、缩小预取范围、光栅化倍率封顶、墨迹层数量减半。</summary>
+    Lite = 2,
 }
 
 /// <summary>应用设置（%LOCALAPPDATA%\YunoPDF\settings.json）。</summary>
@@ -57,6 +76,18 @@ public sealed class AppSettings
     [JsonPropertyName("windowWidth")] public double WindowWidth { get; set; } = 1280;
     [JsonPropertyName("windowHeight")] public double WindowHeight { get; set; } = 860;
     [JsonPropertyName("windowMaximized")] public bool WindowMaximized { get; set; }
+
+    /// <summary>
+    /// 界面语言。<see cref="Localization.AppLanguage.System"/> 表示跟随 Windows 系统语言
+    /// （首次启动的默认值），用户可在"更多 → 语言"里改成固定语言。
+    /// </summary>
+    [JsonPropertyName("language")] public Localization.AppLanguage Language { get; set; } = Localization.AppLanguage.System;
+
+    /// <summary>性能档位；默认自动，老设备会被自动识别为 Lite。</summary>
+    [JsonPropertyName("perfProfile")] public PerfProfile PerfProfile { get; set; } = PerfProfile.Auto;
+
+    /// <summary>记住的窗口宽度（<see cref="WindowWidth"/> 的别名不必要，仅用于兼容旧文件）。</summary>
+    [JsonPropertyName("showScrollBars")] public bool ShowScrollBars { get; set; } = true;
 }
 
 /// <summary>设置持久化：读写失败一律吞掉，绝不让设置问题阻断启动。</summary>
