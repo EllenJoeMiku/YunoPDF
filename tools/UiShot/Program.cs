@@ -31,6 +31,8 @@ internal static class Program
         ShotPageJump();
         ShotAbout();
         ShotMoreMenu();
+        ShotLanguage();
+        ShotPerformance();
 
         Console.WriteLine("done -> " + OutDir);
     }
@@ -177,6 +179,14 @@ internal static class Program
             new YunoPDF.ViewModels.MainViewModel(new YunoPDF.Models.AppSettings())), "06-page-jump", 360, 560);
 
     private static void ShotAbout() => Capture(new YunoPDF.Views.AboutWindow(), "07-about", 880, 720);
+
+    private static void ShotLanguage()
+        => Capture(new YunoPDF.Views.LanguageWindow(
+            new YunoPDF.ViewModels.MainViewModel(new YunoPDF.Models.AppSettings())), "09-language", 360, 480);
+
+    private static void ShotPerformance()
+        => Capture(new YunoPDF.Views.PerformanceWindow(
+            new YunoPDF.ViewModels.MainViewModel(new YunoPDF.Models.AppSettings())), "10-performance", 380, 470);
 
     private static void ShotMoreMenu()
     {
