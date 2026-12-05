@@ -42,6 +42,14 @@ public partial class App : Application
 
         AppSettings settings = AppSettingsStore.Load();
 
+        // 语言：设置里默认 Auto（跟随 Windows 显示语言）。必须在建窗口之前定下来，
+        // 否则首帧会先用中文渲染再被刷新，看起来像闪一下。
+        Localization.Loc.Set(settings.Language);
+
+        // 性能档位：Auto 时按核心数/内存判一次，老设备静默降级；必须在建 session 之前，
+        // 因为页位图缓存与墨迹层上限都读它的静态开关。
+        PerfPolicy.Apply(settings.PerfProfile);
+
         // 恢复上次窗口尺寸（不恢复最大化：小屏平板上容易出问题）
         var vm = new MainViewModel(settings);
         var window = new MainWindow
