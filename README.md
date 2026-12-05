@@ -1,9 +1,11 @@
 # YunoPDF
 
+**简体中文** ｜ [繁體中文](README.zh-Hant.md) ｜ [English](README.en.md) ｜ [日本語](README.ja.md) ｜ [한국어](README.ko.md)
+
 > Windows 触屏优先的 PDF 阅读 + 手写批注器。
 > Avalonia UI 11.3 · .NET 8 · SkiaSharp 2.88.9 · PDFium（BSD-3）
 >
-> 作者 **Arale** · 应用代码 MIT · 当前版本 **1.0.3**
+> 作者 **Arale** · 应用代码 MIT · 当前版本 **1.5.0**
 
 <p align="center">
   <img src="docs/screenshots/03-main-ink.png" width="880" alt="主界面：连续滚动 + 手写批注" />
@@ -69,11 +71,17 @@
 | 双指 / 三指快速横滑 | 翻页 | 位移 ≥110 DIP **且** 速度 ≥0.7 DIP/ms 且 ≤420ms |
 | 单指纵向拖动 | 连续滚动（Word 式页面视图） | 所有页面自上而下排列，跟手滚动 + 惯性 |
 | 手形拖动模式（`InkTool.Hand`） | 单指拖动画布 | 与"阅读模式"区分：这是用户主动按下的模式，按钮高亮 + 状态栏提示 |
+| 选文模式（`InkTool.Select`） | 单指拖出矩形框选文字 | 松手后把框内文字取出来放进剪贴板，不修改文件、不进撤销栈；松手后选区继续高亮，右键（或长按）可再复制一次，没框过时右键自动选中指针所在的那一行。鼠标指针在选文模式下变成 I 形（`StandardCursorType.Ibeam`） |
 
 参数全部集中在 `GestureOptions`，每个值都带中文注释。
 
 **笔刷工具是两段式点击**：第一次点选中工具，再点同一次弹出该工具的参数面板
 （水性笔/荧光笔 → 颜色 + 粗细；橡皮 → 五级粗细 + 滑动清除本页）。
+弹层贴在按钮正上方弹出，点窗口外任意位置即关闭。
+
+**工具栏布局（v1.5.0 起）**：左起依次是翻页组（上一页 / 页码 / 下一页）、分隔线、
+工具组（水性笔 / 荧光笔 / 橡皮 / **撤销** / 拖动 / **选文**）、导出与更多。
+工具组居中，双手握持大屏时两只拇指都够得着。
 
 ### 1.1.1 页面视图：Word 式连续滚动
 
@@ -211,8 +219,121 @@ v1.0.2 之后仍有用户反馈"写字断断续续""水性笔是空心的"。三
 
 **教训**：缓存键必须包含"会变的量"。`InkStroke` 是可变的（点数随书写增长），
 用它做字典键只能表达"同一支笔"，不能表达"同一版本的路径"。
-另外，一轮 `inkcheck.py` 的坐标假设错了（漏掉标题栏 44 DIP 偏移）导致假失败 ——
-**测量脚本本身也需要被验证**：先确认探针颜色像素能找到，再谈缺口率。
+另外，`inkcheck.py` 的坐标假设错过两次（第一次漏掉标题栏 44 DIP 偏移，第二次把
+`Pan.X` 写死成 268.1，而 v1.5.0 给常驻进度条让出 38 DIP 内边距后它变成 249.1），
+两次都报出"连续率 0%"的假失败 —— **测量脚本本身也需要被验证**：
+坐标必须从 `shots/startup.log` 的 `ink-expect` 行反解（现由 `tools/probegeom.py` 统一提供），
+先确认探针颜色像素能找到，再谈缺口率。写死常量的检查脚本，一旦布局调整就会撒谎。
+
+### 2.8 v1.5.0：交互方向、进度条、多语言与老设备降级
+
+这一版把"用起来别扭"的地方一次清掉，并补上多语言与低配机适配。
+
+| 问题 | 症状 | 成因 | 修法 |
+|---|---|---|---|
+| 滚轮方向反了 | 向上滚，页面往下跑 | `Pan` 是"文档相对视口"的偏移，内容要跟随手指上移必须**减** `Pan`；`PointerWheelChanged` 里写成了 `-e.Delta.Y * 64` | 改为 `+e.Delta.Y * 64`（Avalonia 里向上滚 `Delta.Y > 0`） |
+| 双指上拖后自己往上滑 | 松手后整卷继续滑回去 | 双指抬手时 `r.PanEnd` 用速度启动了惯性，而 `_pointerVelocity` 的符号与"双指拖拽"的直觉相反 | `TouchGestureRecognizer` 暴露 `MaxFingerCount`；`r.PanEnd` 里 `if (_recognizer is { MaxFingerCount: >= 2 }) return;` —— 双指拖动抬手即停，惯性只留给单指 |
+| 撤销藏在"更多"里 | 划错一笔要找菜单 | 撤销原本只在 `MoreMenuWindow` | 提到工具栏橡皮擦右侧，`CanUndo` 变化时自动置灰；更多菜单里删掉该条目 |
+| 选文字要外部工具 | 想摘一段话只能截图 | 缺选文工具 | 新增 `InkTool.Select` + `AppIcons.TextSelect`（I 形光标）。拖动框选 → `SelectionRect()` → `GetTextInPageRect()` → `PdfiumBackend.GetTextInRect`（`FPDFText_GetBoundedText`）→ 自动进剪贴板 |
+| 工具组离手指远 | 触屏上要跨半个屏幕 | 工具组在左、翻页组在中间 | 交换：翻页组移到最左，工具组（水性笔/荧光笔/橡皮/撤销/拖动/选文）居中，手指够得着 |
+| 选文像截图工具 | Word 里拖完还能再复制、右键有菜单，这里松手就没了 | 松手即把文字送剪贴板，没保留选区 | 保留 `_selectionRect` / `_selectedText`；`ContextMenu`（`PlacementMode.Pointer`）挂「复制」项；`SelectLineAt()` 让右键命中整行；`UpdateCursor()` 把指针换成 `Ibeam` |
+| 不知道读到哪 | 长文档没有位置感 | 只有页码胶囊 | 右侧 + 底部各一条常驻 `Slider`（`Classes="scrollbar"`），绑 `ScrollProgress`（0..1）双向；`_suppressBar` 标志防止"程序改 → 触发事件 → 又改回去"的回环抖动 |
+| 弹层总在屏幕正中 | 点完笔还要回头看中间 | `ShowDialog` + `WindowStartupLocation=CenterOwner` | 改成非模态 `Show(this)`，`ShowAnchored()` 用 `anchor.TranslatePoint` + `Window.Position` 把窗口摆在按钮正上方（按 `RenderScaling` 换算物理像素，再按工作区 8px 内缩 clamp）；`Deactivated` 时 `Close()`，点空白即消失 |
+
+**多语言**：`Localization/Loc.cs`（`AppLanguage.System/ZhHans/ZhHant/English/Japanese/Korean` + `DetectSystem()` 读 `CultureInfo.CurrentUICulture`）、`Strings.cs`（五套字典，172 键，缺失时按"目标语言 → 简体 → 英文 → 键名"回退）、`LocProxy.cs`（`INotifyPropertyChanged` + 索引器 `this[key]`，`Changed` 时发 `"Item[]"` / `"Item"` / `""` 三个名字，一处通知刷新整界面）。
+XAML 里写 `Text="{Binding [tool.pen], Source={x:Static loc:Loc.Proxy}}"`。
+默认跟随系统；`更多 → 语言` 可随时改，选中即生效并写回 `settings.json`。
+
+**关于页的组件说明也走本地化**：`AboutInfo` 里每条组件只存键名（`oss.avalonia.purpose` 之类），
+由 `OssItemViewModel` 按当前语言解析；语言一变 `AboutViewModel.RebuildLists()` 整表重建，
+否则列表项还挂着旧语言的文案。
+
+**老设备降级**：`Services/PerfPolicy.cs` 把 `PerfProfile.Auto/Full/Lite` 归一成一组开关，绘制路径只读开关、不写 `if (lite)`：
+`PaperShadow`（Lite 关掉 9×9 高斯阴影）、`PrefetchBuffer`（640 → 220 DIP）、`MaxInkLayers`（8 → 4）、`MaxRasterScale`（6.0 → 3.0）、`InkLayerScaleCap`（6.0 → 1.0）、`PageCacheBudgetBytes`（512 MB → 192 MB）、`HighQualityWhenSmall`（Lite 用 `SKFilterQuality.Low`）、`MaxFrameRate`（Lite 限 30fps，`OnFrame` 里按 `1000/fps` 丢帧）。
+Auto 判定：`≤4` 逻辑核 或 物理内存 `≤4.5 GB` → Lite（覆盖 Atom x5 / 早期 Core M / 4GB 平板），否则 Full。
+档位在 `更多 → 性能模式` 打开 `PerformanceWindow`（三档单选 + 显示探测到的硬件与当前生效档位），选中即生效并写回 `settings.json`。
+
+### 2.9 v1.5.0 追加：让低配设备滑动与书写更顺
+
+三处"每帧都在白干活"的开销被找出来清掉，都不改交互语义，纯粹省时间与内存：
+
+| 问题 | 成因 | 修法 |
+|---|---|---|
+| 每帧都在复制页面位图 | `DrawContent` 里每帧 `SKImage.FromBitmap(bitmap)`，SkiaSharp 会为它复制一份不可变快照（A4 页在 2 倍档就是每帧数 MB 的拷贝） | `PageBitmapCache.CacheEntry` 增加 `Image` 字段，新增 `TryGetImage(pageIndex, scale)` 只建一次并复用；淘汰/释放时 `DisposeAll()` 一并回收 |
+| 每帧都在重建墨迹层图像 | `DrawInk` 同样每帧 `SKImage.FromBitmap(layer)` | `InkLayerCache` 自带 `Image` 属性（懒建），重建位图或 `Dispose` 时先释放旧图像 |
+| 每落一次笔就重建整页墨迹层 | `BeginStroke` / `CancelStroke` 调了 `Renderer.Invalidate()`，而 `InkLayerCache` 用 `Version` 做失效键 —— 已提交笔画其实没变 | 两处都去掉 `Invalidate()`，改为 `RaiseViewChanged()`；正在书写的那一笔本来就绕开缓存直接叠画，所以不影响"落笔即见" |
+| 连笔久了越来越卡 | 书写中每帧重建路径，旧 `SKPath` 只入队不回收 | `PdfPageView.OnFrame` 末尾调 `Renderer.DrainRetired()`，每帧统一释放上一帧淘汰的原生路径 |
+| 墨迹层按满 DPI 烘焙 | `Ensure(..., Math.Min(Scaling, MaxRasterScale))`，Lite 档仍按 1.5× 烘焙 | 改用 `PerfPolicy.InkLayerScaleCap`（Lite = 1.0）；贴图过滤在 Lite 档降为 `Low` |
+
+
+
+### 2.10 v1.5.0 追加：弹窗关掉后主窗口被别的程序盖住
+
+用户报的是"点开水性笔/荧光笔/橡皮的调节弹窗后，不管是点弹窗旁边的空白、点右上角的叉，还是点完成，页面都会被 YunoPDF 后面的 APP 覆盖"。
+三条关闭路径都中招，说明与"点击穿透"无关，是**弹窗 HWND 销毁时前台激活权没回到主窗口**。
+
+| 问题 | 成因 | 修法 |
+|---|---|---|
+| 弹窗关掉后 YunoPDF 掉到后面 | 弹窗销毁时系统把前台交给"下一层窗口"（也就是主窗口背后那个程序）。等 `Closed` 之后再 `Activate()` 已经晚了 —— 实测此时 `GetForegroundWindow()` 直接变成 `0`（none），随后 `SetForegroundWindow` 又被前台锁拒绝 | `Views/PopupChrome.cs` 在 `window.Closing` 里（销毁**之前**）调 `WindowFocus.Force(window.Owner)` |
+| `Activate()` 抢不回前台 | 分层窗口 + 前台锁下，Avalonia 的 `Window.Activate()` 常被系统静默忽略 | 新增 `Services/WindowFocus.cs`：`AttachThreadInput` 挂到当前前台线程 → 仅当 `IsIconic` 才 `ShowWindow(SW_RESTORE)` → `BringWindowToTop` → `AllowSetForegroundWindow` → `SetForegroundWindow` → `SetFocus`，最后再 `Activate()` 兜底 |
+| 弹窗被当成独立程序抢前台 | 普通顶层窗口关闭时系统会按"程序切换"处理 | `PopupChrome.Attach` 里设 `ShowInTaskbar = false`，系统按工具窗口对待，激活权优先交还 Owner |
+| 最大化时关弹窗被打回窗口化 | `WindowFocus.Force` 里无条件 `ShowWindow(hwnd, SW_RESTORE)`。`SW_RESTORE` 的语义是"还原"，对**最大化**窗口它会把窗口退回窗口化尺寸；更糟的是 Avalonia 的 `WindowState` 仍报 `Maximized`，于是布局按最大化算、窗口却只有窗口化大小 —— 就是"页面变得很奇怪" | 改成先判 `IsIconic(hwnd)` 再 `SW_RESTORE`：只有最小化才还原，窗口化/最大化都不碰窗口状态 |
+
+验证工具 `tools/PopupProbe`（真 Win32 后端，`net8.0-windows`）：
+反射调用 `MainWindow.ShowBrushPanelAsync(InkTool.Pen)` 走**正式代码路径**开弹窗，然后分别用 **`SendInput` 投递真实系统级鼠标输入**点击「弹窗留白 / 右上角叉 / 底部完成」三条路径，每轮断言四件事：无残留窗口、`GetForegroundWindow() == 主窗口 hwnd`、**最大化状态与窗口矩形原样保持**、弹窗原区域截图内容恢复为主界面。
+**注意必须用 `SendInput` 而不是 `PostMessage`** —— `PostMessage` 不经过系统输入队列，不会授予前台权限，测出的前台归属是假象（实测 `PostMessage` 下三条路径都报 `foreground=(none)`，换 `SendInput` 后全部 PASS）。
+
+探针会把主窗口先切到 `WindowState.Maximized`，记录 `GetWindowRect` 与 `IsZoomed`，三条关闭路径各断言一次"最大化状态与窗口矩形原样保持"。
+反向验证也做过：把 `IsIconic` 判断去掉后，窗口从 `(0,36)-(2560,1440)` 掉成 `(304,340)-(2244,1630)`，`IsZoomed` 变 `False` 而 `WindowState` 仍是 `Maximized`
+—— 完全复现用户说的"页面变得很奇怪"，确认根因无误。
+
+实测输出：
+
+```text
+===== 第 1 轮：点弹窗四周的留白 =====
+弹窗打开：2 个可见窗口，foreground=0x20033A ... title='笔刷设置'
+弹窗关闭后：1 个可见窗口，foreground=0x141D9E ... title='YunoPDF'
+[PASS] 没有残留窗口
+[PASS] 前台已回到 YunoPDF 主窗口
+[PASS] 该区域内容已恢复为主界面（无鬼影）
+... 第 2 轮（点叉）、第 3 轮（点完成）同样全 PASS
+结论：三条关闭路径全部通过 ✓
+```
+
+### 2.11 v1.5.0 追加：笔刷弹窗"有时候画面崩坏 / 点不开 / 被主页面遮住"
+
+用户原话是"点开水性笔荧光笔橡皮擦粗细调节弹窗时**有时候**画面会崩坏，**有时候**点不开，**有时候**点开了但是被主页面遮住了"。
+"有时候"三个字是关键：三条症状各自独立、都能偶发，说明不是某一段业务逻辑写错，而是**弹窗被实现成一个独立的 Win32 分层窗口**这一架构本身有多个不稳定面。
+
+| 症状 | 成因 | 修法 |
+|---|---|---|
+| 画面崩坏（花屏、撕裂、残影） | 7 个弹窗都声明了 `TransparencyLevelHint="AcrylicBlur,Blur,None"`。毛玻璃需要 DWM 对分层窗口做每帧回读+模糊合成，在部分显卡/驱动（尤其虚拟机、老集显）上会和 Skia 的帧提交打架，出现整块撕裂或半透明残像 | `Views/*.axaml` 七个弹窗统一把 `TransparencyLevelHint` 改成 `"Transparent"` —— 只保留窗口透明度，不再请求 DWM 模糊。面板本身已有 `Border.popover` 的不透明背景 + `BoxShadow`，视觉上仍是浮起的卡片，"毛玻璃"观感靠背景色差维持，不再依赖驱动 |
+| 点开了却被主页面遮住 | `ShowBrushPanelAsync` 原来走 `dialog.Show(this)`（**非模态**）。非模态顶层窗口没有 z-order 保障，主窗口下一次重绘/激活就可能把弹层压到后面；配合 `Deactivated => Close()` 还会出现"刚出现就被自己关掉"的竞态 | 改走 `await dialog.ShowDialog(this)`（**模态**）：由 Win32 保证弹层始终在 Owner 之上，且关闭时前台自动交还给 Owner，不需要额外抢前台 |
+| 点不开 / 一闪而过 | 模态化之后，`ShowDialog` 刚建立的瞬间系统会做一次焦点交接，触发一次 `Deactivated`，把弹窗当场关掉 | `Deactivated` 关闭逻辑加 **500 ms 冷却**：`long shownAt = Environment.TickCount64;` 在 `Deactivated` 里先判 `if (Environment.TickCount64 - shownAt < 500) return;` 再关 |
+
+保留的两层兜底（来自 2.10）：`PopupChrome` 仍用 alpha=1/255 的 `PopupHost` 包住内容（否则 `Background="Transparent"` + `Border Margin="10"` 的留白会穿透命中测试，点空白等于点后面的程序）；`WindowFocus.Force` 仍在弹窗 `Closing` 里把前台抢回主窗口。
+
+`MainWindow.ShowAnchored` 相应改成 `private async Task ShowAnchoredAsync(Window dialog, Control anchor)`，末尾：
+
+```csharp
+long shownAt = Environment.TickCount64;
+dialog.Deactivated += (_, _) =>
+{
+    // 冷却：ShowDialog 建立瞬间的焦点交接不算"用户点到了别处"
+    if (Environment.TickCount64 - shownAt < 500) return;
+    try { dialog.Close(); } catch { }
+};
+try { await dialog.ShowDialog(this); }
+catch { if (dialog.IsVisible) dialog.Close(); }
+Dispatcher.UIThread.Post(() => WindowFocus.Force(this), DispatcherPriority.Input);
+return;
+```
+
+验证：
+- `tools/PopupProbe` 的轮次从 3 条基本路径扩到 **9 轮**（3 条关闭路径 + 6 轮"连开连关"交替 留白/完成/叉 的压力测试），目的就是复现用户说的"有时候"。
+  9 轮全部 `[PASS]`：无残留窗口、最大化状态与窗口矩形原样保持、前台回到主窗口、弹窗区无鬼影，末行 `结论：9 轮全部通过 ✓`。
+- `tools/UiShot` 重出 8 张弹窗截图，逐张核验 `transparent=0.0%`（不再有半透明毛玻璃层），中心像素为正常面板底色，四角为不透明黑（RenderTargetBitmap 下透明即黑，属预期）。
+- `tools/ClickTest` 56 项仍全绿；`tools/SmokeTest` 12/12；`tools/StartupCheck` exit=0 且 `inkcheck.py` 连续率 100.00%、中轴实心率 100.00% —— 说明去掉 Acrylic 与改模态没有碰到渲染与手感链路。
 
 ---
 
@@ -291,9 +412,21 @@ v1.0.2 之后仍有用户反馈"写字断断续续""水性笔是空心的"。三
 ---
 ## 5. 构建与发布
 
+### 5.0 仓库位置
+
+项目根目录是 **`E:\YunoPDF`**（原 `C:\Users\ayano\Documents\deepseek-harness\default-workspace`
+因 C 盘空间不足已迁走）。所有脚本用 `$PSScriptRoot` 推导根目录、所有 Python 工具用
+`os.path.dirname(os.path.dirname(__file__))` 自推导，因此**换盘不需要改任何代码**；
+只有三处绝对路径需要跟着走，迁移时已同步改好：
+
+- `<仓库>\.appdata\NuGet\NuGet.Config` 与 `src\YunoPDF\nuget.config`、`tools\{SmokeTest,StartupCheck,UiShot}\nuget.config`
+  里的离线源 `<仓库>\local-nuget`；
+- 离线构建的三个环境变量（见 §5.9）。
+
 ### 5.1 直接运行（开发）
 
 ```powershell
+cd E:\YunoPDF
 dotnet run --project src/YunoPDF/YunoPDF.csproj
 ```
 
@@ -318,8 +451,8 @@ powershell -ExecutionPolicy Bypass -File tools\build-dist.ps1 -SkipTests
 |---|---|---|---|
 | `dist\portable\YunoPDF.exe` | **单文件自包含** | **49.3 MB** | 内置 .NET 8 运行时，拷到任何 Win10 1809+ x64 机器双击即用，**无需安装 .NET** |
 | `dist\framework\` | 目录 + 依赖运行时 | 33 MB | 需目标机已装 .NET 8 Desktop Runtime；启动更快、内存略低 |
-| `dist\YunoPDF-1.0.3-win-x64.zip` | 便携包 | 44.0 MB | exe + 三份许可文件（`LICENSE` / `LICENSE-PDFium.txt` / `THIRD-PARTY-NOTICES.txt`），可直接分发 |
-| `dist\YunoPDF-1.0.3-source.zip` | **开源源码包** | ~3.1 MB | 上传 GitHub Release 用：完整源码 + 文档 + `docs/screenshots/`（12 张），不含构建产物与离线包缓存 |
+| `dist\YunoPDF-1.5.0-win-x64.zip` | 便携包 | 44.0 MB | exe + 三份许可文件（`LICENSE` / `LICENSE-PDFium.txt` / `THIRD-PARTY-NOTICES.txt`），可直接分发 |
+| `dist\YunoPDF-1.5.0-source.zip` | **开源源码包** | ~4.0 MB | 上传 GitHub Release 用：完整源码 + 文档 + `site/` 站点 + `docs/screenshots/`（14 张）、五种语言的 README，共 145 个文件，不含构建产物与离线包缓存 |
 
 单文件版首次启动会解压原生库（`pdfium.dll`、`libSkiaSharp.dll`）到临时目录，
 约 1–2 秒；之后由系统缓存，启动接近普通 exe。
@@ -430,7 +563,7 @@ exe 内部已嵌入 `THIRD-PARTY-NOTICES.txt` 与 `LICENSE`，首次运行时释
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\pack-source.ps1
-# → dist\YunoPDF-1.0.3-source.zip
+# → dist\YunoPDF-1.5.0-source.zip
 ```
 
 脚本会按白名单收集源码、`tools/`、`README.md`、`LICENSE`、`THIRD-PARTY-NOTICES.txt`、
@@ -441,8 +574,8 @@ powershell -ExecutionPolicy Bypass -File tools\pack-source.ps1
 
 ```powershell
 # 1) 把依赖包塞进 local-nuget/（在此前的联网机器上抓过一次即可）
-# 2) 用离线配置还原
-$env:DOTNET_CLI_HOME="$PWD\.dotnet-home"; $env:NUGET_PACKAGES="$PWD\packages"; $env:APPDATA="$PWD\.appdata"
+# 2) 用离线配置还原（注意：三个变量都指向新仓库根目录）
+$env:DOTNET_CLI_HOME="E:\YunoPDF\.dotnet-home"; $env:NUGET_PACKAGES="E:\YunoPDF\packages"; $env:APPDATA="E:\YunoPDF\.appdata"
 dotnet build src\YunoPDF\YunoPDF.csproj -c Release
 ```
 
@@ -458,7 +591,8 @@ dotnet run --project tools/UiShot/UiShot.csproj -- ./shots
 # 真实 Win32 后端 GUI 自检（起窗口 → 渲染 → 退出，结果写日志）
 dotnet run --project tools/StartupCheck/StartupCheck.csproj -- ./shots/gui.log ./shots/sample.pdf
 
-# 命中测试 + 指针交互回归（34 项：按钮点击 / 连续滚动 / 滚轮 / 作画 / 手形拖动 / 橡皮弹层 / 笔迹连贯）
+# 命中测试 + 指针交互回归（56 项：按钮点击 / 连续滚动 / 滚轮 / 作画 / 手形拖动 / 橡皮弹层 /
+# 撤销 / 选文（I 形指针 + 右键复制）/ 进度条 / 多语言切换 / 性能档位）
 dotnet run --project tools/ClickTest/ClickTest.csproj -- ./shots/click
 
 # DPI 缩放矩阵探针（确认 SkCanvas 是否已被 RenderScaling 预缩放）
@@ -467,21 +601,65 @@ dotnet run --project tools/ScaleProbe/ScaleProbe.csproj
 # 真实 Win32 后端点击验证（PostMessage 投递真鼠标消息）
 dotnet run --project tools/RealClick/RealClick.csproj -- ./shots/realclick.log ./shots/sample.pdf
 
+# 弹窗关闭后前台归属验证（三条真实关闭路径：留白 / 叉 / 完成）
+# 必须用 SendInput 投真实系统输入，PostMessage 测不出前台问题
+dotnet run --project tools/PopupProbe/PopupProbe.csproj -c Release -- ./shots
+
 # 发布版 exe 启动验证（进程存活 + 窗口可见 + 无 crash.log）
 python tools/launchcheck.py
 
 # 渲染结果数值验证：笔迹连续率 / 中轴实心率（防"断续""空心"回归）
-python tools/inkcheck.py shots/gui-real.png
+# 坐标从 StartupCheck 日志反解（tools/probegeom.py），不要再写死 Pan/Zoom
+python tools/inkcheck.py shots/gui-real.png shots/startup.log
 
 # 急转弯锯齿实心度（防"变宽轮廓填充被挖空"回归）
-python tools/zigzagcheck.py shots/gui-real.png
+python tools/zigzagcheck.py shots/gui-real.png shots/startup.log
 
 # 荧光笔文字遮罩命中率（防"整笔被裁空"回归）
-python tools/highlightercheck.py shots/gui-real.png
+python tools/highlightercheck.py shots/gui-real.png shots/startup.log
 
 # 正弦曲线笔迹的列覆盖连续性（UiShot 截图，防"断线"回归）
 python tools/sinecheck.py shots/03-main-ink.png
 ```
+
+### 5.11 介绍网站（`site/`）
+
+纯静态单页，无框架、无构建步骤，双击 `site/index.html` 即可看。
+
+```
+site/
+├─ index.html      单页（hero / 功能 / 截图 / 手势 / 规格 / 安装 / FAQ / 开源 / 页脚）
+├─ styles.css      主题令牌取自应用自身 Tokens.axaml（浅色 #2F7CF6 / 深色 #6AA6FF）
+├─ app.js          主题切换、滚动入场、截图画廊灯箱
+└─ assets/         应用图标、PDF 图标、13 张界面截图（由 tools/site_assets.py 生成）
+```
+
+页面上的两个外链固定为网盘下载与 GitHub 仓库；`?theme=dark|light` 可强制主题，
+`?still=1` 跳过入场动画（截图核对与打印用）。
+
+```bash
+# 重新生成 site/assets（图标多尺寸 + 截图压缩）
+python tools/site_assets.py
+
+# 校验：本地引用是否都存在、外链数量、去标签字数
+python tools/site_check.py
+
+# 校验：标签配平 / img alt / 重复 id / 类名交叉引用 / target=_blank 的 rel
+python tools/site_lint.py
+
+# 真实布局测量：生成 site/_measure.html，再用 Edge --dump-dom 抓取
+python tools/site_measure.py
+"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless=new --no-sandbox `
+  --disable-gpu --hide-scrollbars --virtual-time-budget=6000 --window-size=1440,900 --dump-dom `
+  "file:///<仓库绝对路径>/site/_measure.html" > shots/measure-1440.txt
+python tools/site_measure_read.py shots/measure-1440.txt
+```
+
+实测留档（四种视口宽度下均无横向溢出，`SCROLL_W` 恒等于 `clientW`）：
+1440 宽整页 6999 px、1024 宽 7129 px、820 宽 9226 px、504 宽 9648 px。
+
+发布到 GitHub Pages：把 `site/` 整个目录推到仓库的 `gh-pages` 分支
+（或仓库根 + Pages 选 `/site`），无需改任何路径——所有引用都是相对路径。
 
 ---
 
@@ -491,7 +669,7 @@ python tools/sinecheck.py shots/03-main-ink.png
 src/YunoPDF/
 ├─ App.axaml(.cs)              应用入口、窗口状态恢复、全局异常兜底
 ├─ Program.cs                  单实例、文件关联、自检开关、Avalonia 启动
-├─ Models/AppSettings.cs       设置持久化、枚举
+├─ Models/AppSettings.cs       设置持久化、枚举（InkTool / ReaderTheme / PerfProfile / AppLanguage）
 ├─ Ink/
 │  ├─ InkTypes.cs              笔画 / 页面 / 文档模型（ARGB、pt 坐标）
 │  ├─ InkPathBuilder.cs        Catmull-Rom、变宽轮廓、文字遮罩、命中测试
@@ -503,21 +681,28 @@ src/YunoPDF/
 │  ├─ PageBitmapCache.cs       PDF 内容层缓存
 │  ├─ InkRenderer.cs           混合模式渲染 + 路径缓存
 │  └─ InkLayerCache.cs         墨迹层离屏位图
+├─ Localization/
+│  ├─ Loc.cs                   语言枚举、系统语言探测、T()/F() 取词
+│  ├─ LocProxy.cs              索引器绑定源（切换语言时一次刷新整个界面）
+│  └─ Strings.cs               五套字典（简体 / 繁體 / EN / 日本語 / 한국어，172 键）
 ├─ Services/
-│  ├─ DocumentSession.cs       会话（文档坐标系 / 连续滚动 / 撤销 / 擦除）
+│  ├─ DocumentSession.cs       会话（文档坐标系 / 连续滚动 / 进度 / 撤销 / 擦除）
+│  ├─ PerfPolicy.cs            性能档位裁决（Auto 按核数+内存判定 Full/Lite）
 │  ├─ PdfExportService.cs      另存为带笔迹 PDF
 │  ├─ FileAssociation.cs       HKCU 注册 + 内嵌资源释放
 │  ├─ SingleInstance.cs        Mutex + 命名管道
 │  ├─ SelfTest.cs              --selftest 自检
 │  ├─ TouchTuning.cs           Windows 触摸反馈抑制
+│  ├─ WindowFocus.cs           把主窗口抢回前台（Win32 AttachThreadInput 路线）
 │  └─ ColorUtil.cs             ARGB/Color 转换、护眼配色
 ├─ Controls/
-│  ├─ PdfPageView.cs           画布（多页连续滚动 + 指针 + SKCanvas 渲染）
+│  ├─ PdfPageView.cs           画布（多页连续滚动 + 指针 + 框选选文 + SKCanvas 渲染）
 │  ├─ DockBarHost.cs           停靠状态机 + 长按拖动
 │  ├─ ToolButton.cs            图标+文字按钮，两段式点击
-│  └─ AppIcons.cs              内置矢量图标（手掌等字体里没有合适字形的）
-├─ ViewModels/                 MainViewModel / AboutViewModel / AboutInfo
-├─ Views/                      MainWindow / BrushSettings / EraserSettings / PageJump / MoreMenu / About
+│  └─ AppIcons.cs              内置矢量图标（手掌 / I 形文本光标）
+├─ ViewModels/                 MainViewModel / AboutViewModel / AboutInfo / OssItemViewModel
+├─ Localization/               Loc / LocProxy / Strings（五种语言）
+├─ Views/                      MainWindow / BrushSettings / EraserSettings / PageJump / MoreMenu / Language / Performance / About / PopupChrome
 ├─ Styles/                     Tokens（含暗色）/ Controls / ToolButtonTheme
 ├─ Converters/                 Color↔Brush 等
 ├─ Resources/                  内嵌许可文本（单文件发布时释放）
@@ -527,18 +712,33 @@ tools/
 ├─ build-dist.ps1              一键打包（测试 → 发布 → 自检 → zip）
 ├─ pack-source.ps1             生成 GitHub 开源源码包
 ├─ SmokeTest/                  12 项核心逻辑测试
-├─ ClickTest/                  34 项命中测试 + 指针交互回归
-├─ RealClick/                  真实 Win32 后端点击验证
+├─ ClickTest/                  56 项命中测试 + 指针交互回归
+├─ RealClick/                  真实 Win32 后端点击验证（PostMessage）
+├─ PopupProbe/                 弹窗关闭后前台归属验证（SendInput 真输入）
 ├─ ScaleProbe/                 DPI 缩放矩阵探针
 ├─ UiShot/                     Headless 截图
 ├─ StartupCheck/               真实后端 GUI 自检 + 笔迹对齐探针
 ├─ pagecenter.py               截图量页面是否居中
 ├─ pagegaps.py                 截图量页间隙（证明连续滚动）
 ├─ inkcheck.py                 笔迹连续率 / 中轴实心率
+├─ probegeom.py                从 startup.log 反解 page→px 换算（三个 ink 检查共用）
 ├─ zigzagcheck.py              急转弯锯齿实心度
 ├─ highlightercheck.py         荧光笔文字遮罩命中率
 ├─ sinecheck.py                正弦笔迹列覆盖连续性
-└─ launchcheck.py              发布版 exe 启动验证
+├─ launchcheck.py              发布版 exe 启动验证
+├─ site_assets.py              生成 site/assets（图标多尺寸 + 截图压缩）
+├─ site_check.py               站点本地引用 / 外链 / 字数校验
+├─ site_lint.py                站点 HTML·CSS·JS 静态检查
+├─ site_measure.py             注入测量脚本生成 site/_measure.html
+├─ site_measure_read.py        从 --dump-dom 输出抽取测量结果
+├─ site_parts.py               长截图分片统计
+└─ site_ascii.py               截图片段转 ASCII（无图形界面时看排版）
+
+site/                          介绍网站（纯静态，可直接推 GitHub Pages）
+├─ index.html                  单页
+├─ styles.css                  主题令牌与响应式（980px / 620px 两个断点）
+├─ app.js                      主题切换 / 滚动入场 / 灯箱
+└─ assets/                     图标 + 13 张界面截图
 ```
 
 ---
