@@ -392,6 +392,51 @@ public sealed class DocumentSession : IDisposable
         return -_pageTops[index];
     }
 
+    /// <summary>
+    /// 整卷阅读进度（0 = 顶部，1 = 底部）。
+    ///
+    /// <para>分母用"可滚动距离"而不是文档总高，否则最后一屏永远到不了 100%，
+    /// 用户会觉得进度条卡住了。文档比视口还短时直接返回 0。</para>
+    /// </summary>
+    public double ScrollProgress
+    {
+        get
+        {
+            if (_docHeight <= _viewport.Height || _viewport.Height <= 0) return 0;
+
+            double scrollable = _docHeight - _viewport.Height;
+            // Pan.Y ∈ [视口高 - 文档高, 0]，换算成"已经滚过的距离"
+            double scrolled = -Pan.Y;
+            return Math.Clamp(scrolled / scrollable, 0, 1);
+        }
+    }
+
+    /// <summary>把进度条拖到某个百分比：换算成 Pan.Y 并立刻对齐（不做动画，手指就是实时预览）。</summary>
+    public void SeekProgress(double progress)
+    {
+        EnsureLayout();
+        if (_docHeight <= _viewport.Height || _viewport.Height <= 0) return;
+
+        double scrollable = _docHeight - _viewport.Height;
+        double targetY = -Math.Clamp(progress, 0, 1) * scrollable;
+
+        IsScrollAnimating = false;
+        Pan = new Vector(Pan.X, targetY);
+        ClampPan(_viewport.Width > 0 ? _viewport : null);
+        UpdateCurrentPage();
+        RaiseViewChanged();
+    }
+
+    /// <summary>
+    /// 性能档位变了：让页位图缓存按新倍率上限重算，并通知视图重绘。
+    /// 缓存的旧位图不清空 —— 它们还有效，只是不再新增更高倍率的版本。
+    /// </summary>
+    public void NotifyPerformanceChanged()
+    {
+        Renderer.Invalidate();
+        RaiseViewChanged();
+    }
+
     /// <summary>把当前页完整适配到视口宽度（Word 里叫"页宽"）。</summary>
     public void FitToViewport(Size viewport)
     {
@@ -555,7 +600,13 @@ public sealed class DocumentSession : IDisposable
             BlendMode = blend,
             TextMask = textMask,
         };
-        Renderer.Invalidate();
+
+        // 这里刻意【不】调用 Renderer.Invalidate()：
+        // 墨迹层（InkLayerCache）用 Version 作为失效键，而落笔并没有改变"已提交笔画"，
+        // 却会让整页墨迹位图白重建一次 —— 老设备上每落一次笔就卡一下。
+        // 正在书写的那一笔本来就绕开缓存、直接叠画（见 PdfPageView.DrawInk），
+        // 所以只要触发重绘就够了。
+        RaiseViewChanged();
         return ActiveStroke;
     }
 
@@ -591,7 +642,7 @@ public sealed class DocumentSession : IDisposable
         // 反复重建的中间版本堆积在缓存里
         Renderer.DropCache(ActiveStroke);
         ActiveStroke = null;
-        Renderer.Invalidate();
+        // 同 BeginStroke：已提交笔画没变，不必让墨迹层失效重建
         RaiseViewChanged();
     }
 
@@ -623,6 +674,13 @@ public sealed class DocumentSession : IDisposable
 
     public string GetCurrentPageText()
         => Backend.GetPageText(CurrentPage);
+
+    /// <summary>
+    /// 取某页矩形框内的文字（页面坐标 pt，原点左上），供"选择文本"工具使用。
+    /// 这里刻意不做任何排版美化：复制出去的文字应与 PDF 里一致。
+    /// </summary>
+    public string GetTextInPageRect(int pageIndex, SKRect pageRect)
+        => Backend.GetTextInRect(pageIndex, pageRect);
 
     // ───────────── 撤销 / 重做 ─────────────
 
