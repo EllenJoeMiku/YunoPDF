@@ -1,12 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:YunoPDF.Localization"
         x:Class="YunoPDF.Views.PageJumpWindow"
         Title="跳转到页面"
         Width="360" Height="560"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="Transparent"
-        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        TransparencyLevelHint="Transparent"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1"
@@ -18,7 +19,7 @@
       <Grid Grid.Row="0" ColumnDefinitions="*,Auto">
         <StackPanel Orientation="Horizontal" Spacing="9" VerticalAlignment="Center">
           <TextBlock Classes="glyph" Text="&#xE70B;" FontSize="18" />
-          <TextBlock Classes="title" Text="跳转到页面" FontSize="17" />
+          <TextBlock Classes="title" Text="{Binding [jump.title], Source={x:Static loc:Loc.Proxy}}" FontSize="17" />
         </StackPanel>
         <Button Grid.Column="1" Name="CloseButton" Classes="tool" Width="44" Height="44"
                 MinWidth="44" MinHeight="44" Padding="0">
@@ -36,7 +37,7 @@
               <TextBlock Text="/" FontSize="20" Opacity="0.35" VerticalAlignment="Bottom" Margin="0,0,0,6" />
               <TextBlock Name="TotalText" FontSize="17" Opacity="0.55" VerticalAlignment="Bottom" Margin="0,0,0,7" />
             </StackPanel>
-            <TextBlock Grid.Column="1" Classes="label" Text="可输入页码" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="label" Text="{Binding [jump.hint], Source={x:Static loc:Loc.Proxy}}" VerticalAlignment="Center" />
           </Grid>
         </Border>
 
@@ -45,10 +46,10 @@
       </StackPanel>
 
       <StackPanel Grid.Row="2" Spacing="8" Margin="0,14,0,0">
-        <Button Name="GoButton" Content="跳转" HorizontalAlignment="Stretch" MinHeight="52"
+        <Button Name="GoButton" Content="{Binding [jump.go], Source={x:Static loc:Loc.Proxy}}" HorizontalAlignment="Stretch" MinHeight="52"
                 CornerRadius="14" Background="{DynamicResource AccentBrush}" Foreground="White"
                 FontSize="14.5" />
-        <Button Name="PrevToggle" Content="上一页" HorizontalAlignment="Stretch" MinHeight="44"
+        <Button Name="PrevToggle" Content="{Binding [nav.prev], Source={x:Static loc:Loc.Proxy}}" HorizontalAlignment="Stretch" MinHeight="44"
                 CornerRadius="12" Background="{DynamicResource HoverFillBrush}" FontSize="13" />
       </StackPanel>
     </Grid>
