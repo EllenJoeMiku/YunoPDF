@@ -39,11 +39,17 @@ public class PdfPageView : Control
     /// </summary>
     private const float ScrollDamping = 4.5f;
 
-    /// <summary>可见页范围两侧的预取余量（DIP）。一屏高度通常 ≈ 900，取 1.5 屏足够把下一页提前光栅化。</summary>
-    private const float PrefetchBuffer = 640f;
+    /// <summary>
+    /// 可见页范围两侧的预取余量（DIP）。一屏高度通常 ≈ 900，取 1.5 屏足够把下一页提前光栅化。
+    /// 实际值由 <see cref="PerfPolicy.PrefetchBuffer"/> 决定：老设备降到 220，少光栅化一页是一页。
+    /// </summary>
+    private static float PrefetchBuffer => PerfPolicy.PrefetchBuffer;
 
-    /// <summary>墨迹层最多保留几页（超出后释放最远的），防止整卷滚动时内存线性上涨。</summary>
-    private const int MaxInkLayers = 8;
+    /// <summary>
+    /// 墨迹层最多保留几页（超出后释放最远的），防止整卷滚动时内存线性上涨。
+    /// 每层是一张 RGBA 位图，大页面上每张可达十余 MB，老设备减半。
+    /// </summary>
+    private static int MaxInkLayers => PerfPolicy.MaxInkLayers;
 
     private readonly InertiaAnimator _scrollInertiaX = new();
     private readonly InertiaAnimator _scrollInertiaY = new();
@@ -69,10 +75,36 @@ public class PdfPageView : Control
     /// <summary>笔尖指示圈的位置（屏幕 DIP）。触屏没有系统光标，必须自绘。</summary>
     private Point? _cursor;
 
+    /// <summary>"选择文本"工具：是否正在拖框。</summary>
+    private bool _selecting;
+
+    /// <summary>框选起点/终点（本控件坐标 DIP）。松手时用它换算页面矩形并取出文字。</summary>
+    private Point _selectStart;
+    private Point _selectEnd;
+
+    /// <summary>最近一次取到的选区文字。松手后仍保留，供右键菜单"复制"再次使用。</summary>
+    private string _selectedText = string.Empty;
+
+    /// <summary>
+    /// 已完成的选区（松手后继续高亮，像 Word 那样）。
+    /// null 表示当前没有选区；拖框过程中用 <see cref="_selectStart"/> / <see cref="_selectEnd"/> 实时算。
+    /// </summary>
+    private Rect? _selectionRect;
+
+    private ContextMenu? _selectionMenu;
+    private MenuItem? _copyMenuItem;
+
+    /// <summary>最近一次选中的文字（只读，供右键复制与自动化测试判断状态）。</summary>
+    public string SelectionText => _selectedText;
+
+    /// <summary>当前鼠标指针形状（选文模式为 Ibeam）。</summary>
+    public StandardCursorType CursorType { get; private set; } = StandardCursorType.Arrow;
+
     public PdfPageView()
     {
         ClipToBounds = true;
         Focusable = true;
+        UpdateCursor();
     }
 
     #region 依赖属性
@@ -172,6 +204,12 @@ public class PdfPageView : Control
 
     public event Action? ZoomChanged;
 
+    /// <summary>选择工具框选完成：携带选中的文字（可能为空串，表示框内没有文字）。</summary>
+    public event Action<string>? TextSelected;
+
+    /// <summary>视口/滚动变化：携带整卷进度 0..1，供右侧与底部指示条绑定。</summary>
+    public event Action<double>? ScrollProgressChanged;
+
     #endregion
 
     #region 绑定会话
@@ -233,6 +271,14 @@ public class PdfPageView : Control
     {
         InvalidateVisual();
         ScheduleFrame();
+        PushScrollProgress();
+    }
+
+    /// <summary>把整卷进度推给绑定方（节流由 VM 的差值判定负责）。</summary>
+    private void PushScrollProgress()
+    {
+        if (_session is null) return;
+        ScrollProgressChanged?.Invoke(_session.ScrollProgress);
     }
 
     private void OnPageChanged()
@@ -346,6 +392,11 @@ public class PdfPageView : Control
 
         r.PanEnd += () =>
         {
+            // 双指平移是"精确对位"操作：抬手后如果继续按速度滑一段，
+            // 用户会觉得"页面自己往上跑"（尤其是想停住看清某行的时候）。
+            // 因此只在单指拖动时启用甩动惯性。
+            if (_recognizer is { MaxFingerCount: >= 2 }) return;
+
             // 双轴惯性：连续滚动里纵向才是主方向，横向用于宽页面平移
             if (MathF.Abs(_pointerVelocity.X) > 0.02f) _scrollInertiaX.Start(_pointerVelocity.X, ScrollDamping);
             if (MathF.Abs(_pointerVelocity.Y) > 0.02f) _scrollInertiaY.Start(_pointerVelocity.Y, ScrollDamping);
@@ -376,8 +427,18 @@ public class PdfPageView : Control
 
         var pt = e.GetCurrentPoint(this);
 
-        // 右键 / 笔杆键：留给上层弹上下文菜单，本控件不参与
-        if (pt.Properties.IsRightButtonPressed) return;
+        // 右键 / 笔杆键：选文模式下弹出"复制"菜单；其它模式仍交给上层
+        if (pt.Properties.IsRightButtonPressed)
+        {
+            if (CurrentTool == InkTool.Select && pt.Properties.PointerUpdateKind
+                is PointerUpdateKind.RightButtonPressed)
+            {
+                ShowSelectionMenu(pt.Position);
+                e.Handled = true;
+            }
+
+            return;
+        }
 
         e.Pointer.Capture(this);
         e.Handled = true;
@@ -392,6 +453,20 @@ public class PdfPageView : Control
         _pointerVelocity = Vector2.Zero;
         _cursor = pt.Position;
 
+        // 选择文本：只拖框，不进手势识别器（否则会被当成翻页/平移）
+        if (CurrentTool == InkTool.Select)
+        {
+            // 新的一次拖框：先把上一次的选区清掉，避免新旧高亮叠在一起
+            _selectionRect = null;
+            _selectedText = string.Empty;
+            _selecting = true;
+            _selectStart = pt.Position;
+            _selectEnd = pt.Position;
+            ScheduleFrame();
+            InvalidateVisual();
+            return;
+        }
+
         _recognizer?.PointerDown(pt.Pointer.Id, (float)pt.Position.X, (float)pt.Position.Y,
             pt.Pointer.Type == PointerType.Pen, Now());
 
@@ -405,6 +480,15 @@ public class PdfPageView : Control
 
         var pt = e.GetCurrentPoint(this);
         int pointerId = pt.Pointer.Id;
+
+        // 框选：只更新矩形，不喂识别器
+        if (_selecting)
+        {
+            _selectEnd = pt.Position;
+            _cursor = pt.Position;
+            InvalidateVisual();
+            return;
+        }
 
         // 中间点：120Hz 触摸一帧会合并多个采样点，全部喂给识别器可显著提高笔迹平滑度。
         //
@@ -457,6 +541,17 @@ public class PdfPageView : Control
         // 顺序很重要：必须先把"抬起"喂给识别器，再释放指针捕获。
         // 反过来（先 Capture(null)）会同步触发 PointerCaptureLost -> Cancel()，
         // 把刚画完的笔画当误触回滚掉，表现为"能画但一松手就消失"。
+        if (_selecting)
+        {
+            _selecting = false;
+            _selectEnd = e.GetPosition(this);
+            CommitSelection();
+            if (ReferenceEquals(e.Pointer.Captured, this)) e.Pointer.Capture(null);
+            InvalidateVisual();
+            e.Handled = true;
+            return;
+        }
+
         _recognizer?.PointerUp(e.Pointer.Id, Now());
         if (ReferenceEquals(e.Pointer.Captured, this)) e.Pointer.Capture(null);
         e.Handled = true;
@@ -485,8 +580,11 @@ public class PdfPageView : Control
         }
         else
         {
-            // 触控板两指滚动：一次滚轮 notch 约 64 DIP，与系统一致
-            _session.PanBy(new Vector(-e.Delta.X * 64, -e.Delta.Y * 64), Bounds.Size);
+            // 触控板 / 滚轮滚动：一次 notch 约 64 DIP。
+            //
+            // 方向必须与系统一致：Delta.Y > 0 表示"向上滚"，此时应当看到更靠前的内容，
+            // 也就是内容整体向下移动 → Pan.Y 增大。早期这里写成了 -Delta，滚轮方向整个反了。
+            _session.PanBy(new Vector(e.Delta.X * 64, e.Delta.Y * 64), Bounds.Size);
         }
 
         InvalidateVisual();
@@ -499,6 +597,178 @@ public class PdfPageView : Control
     {
         double dx = p.X - x, dy = p.Y - y;
         return Math.Sqrt(dx * dx + dy * dy);
+    }
+
+    /// <summary>当前框选矩形（控件 DIP，已规范化成左上/右下）。</summary>
+    private Rect SelectionRect()
+    {
+        double l = Math.Min(_selectStart.X, _selectEnd.X);
+        double t = Math.Min(_selectStart.Y, _selectEnd.Y);
+        double r = Math.Max(_selectStart.X, _selectEnd.X);
+        double b = Math.Max(_selectStart.Y, _selectEnd.Y);
+        return new Rect(l, t, Math.Max(0, r - l), Math.Max(0, b - t));
+    }
+
+    /// <summary>
+    /// 松手：把屏幕框换算成"页面坐标矩形"，交给后端取文字，再通过 <see cref="TextSelected"/> 抛出。
+    /// 只有框住的第一页参与取字——跨页框选在阅读器里意义不大，且 PDFium 的 bounded text 是单页 API。
+    /// </summary>
+    private void CommitSelection()
+    {
+        if (_session is null) return;
+
+        var rect = SelectionRect();
+        // 小于这个尺寸当误触（和 TapSlopPx 一致）
+        if (rect.Width < 6 || rect.Height < 6) return;
+
+        var centre = rect.Center;
+        _session.TryScreenToPage(centre, out int pageIndex, out _);
+
+        // 屏幕矩形 → 页面坐标（pt）。用该页自己的左上角做基准，避免跨页时算偏。
+        var pageRect = _session.GetPageScreenRect(pageIndex);
+        float zoom = _session.Zoom;
+        if (zoom <= 0.01f) return;
+
+        var sk = new SKRect(
+            (float)((rect.Left - pageRect.Left) / zoom),
+            (float)((rect.Top - pageRect.Top) / zoom),
+            (float)((rect.Right - pageRect.Left) / zoom),
+            (float)((rect.Bottom - pageRect.Top) / zoom));
+
+        string text;
+        try
+        {
+            text = _session.GetTextInPageRect(pageIndex, sk) ?? string.Empty;
+        }
+        catch
+        {
+            text = string.Empty;
+        }
+
+        // 选区与文字都留着：松手后继续高亮，右键还能再复制一次（Word 的行为）
+        _selectionRect = rect;
+        _selectedText = text;
+
+        TextSelected?.Invoke(text);
+    }
+
+    /// <summary>
+    /// 按当前工具切换鼠标指针。选文时用 I 形文本光标（Word / 浏览器一致），
+    /// 其它工具恢复默认箭头——触屏看不见光标，但接鼠标或触控笔的用户靠它判断状态。
+    /// </summary>
+    private void UpdateCursor()
+    {
+        var wanted = CurrentTool == InkTool.Select
+            ? StandardCursorType.Ibeam
+            : StandardCursorType.Arrow;
+
+        CursorType = wanted;
+        Cursor = new Cursor(wanted);
+    }
+
+    /// <summary>
+    /// 选文模式下右键：在光标处弹出只有一个"复制"项的菜单。
+    /// 手指长按也会走到这里（Windows 把长按转成右键），所以菜单项热区按触屏标准做 44 DIP。
+    /// </summary>
+    private void ShowSelectionMenu(Point position)
+    {
+        // Word 的右键语义：没有选区时先把指针所在的那一行选中，再弹菜单。
+        if (_selectedText.Length == 0)
+            SelectLineAt(position);
+
+        if (_selectionMenu is null)
+        {
+            _selectionMenu = new ContextMenu { Placement = PlacementMode.Pointer };
+            _copyMenuItem = new MenuItem { Name = "CopySelectionMenuItem" };
+            _copyMenuItem.Click += (_, _) =>
+            {
+                CopySelectedText();
+                _selectionMenu?.Close();
+            };
+            _selectionMenu.Items.Add(_copyMenuItem);
+
+            // 挂到 ContextMenu 属性：既是 Avalonia 的标准做法，也让外部（测试、宿主）能看到菜单
+            ContextMenu = _selectionMenu;
+        }
+
+        if (_copyMenuItem is not null)
+        {
+            bool hasText = _selectedText.Length > 0;
+            _copyMenuItem.Header = Localization.Loc.T("select.copy");
+            _copyMenuItem.IsEnabled = hasText;
+        }
+
+        _selectionMenu.Open(this);
+    }
+
+    /// <summary>
+    /// 右键点在文字行上时，把那一行整行作为选区（等价于 Word 里右键命中一行）。
+    /// 依赖已经预取到的文字行矩形 <see cref="_textRectsCache"/>；还没取到就直接放弃，不阻塞 UI。
+    /// </summary>
+    private void SelectLineAt(Point position)
+    {
+        if (_session is null) return;
+        if (!_session.TryScreenToPage(position, out int pageIndex, out var pagePoint)) return;
+
+        // 页内坐标可能是负的（点在页边留白），先夹到页内再查
+        var pageRect = _session.GetPageScreenRect(pageIndex);
+        float zoom = _session.Zoom;
+        if (zoom <= 0.01f) return;
+
+        // 容差：手指点击落点会飘，用半个字号（约 6pt）兜住
+        const float tolerancePt = 6f;
+
+        if (!_textRectsCache.TryGetValue(pageIndex, out var rects) || rects.Count == 0)
+        {
+            // 还没预取：发起预取，下次右键就能命中
+            EnsureTextRects(pageIndex);
+            return;
+        }
+
+        foreach (var line in rects)
+        {
+            var padded = line;
+            padded.Inflate(1f, tolerancePt);
+
+            if (!padded.Contains(pagePoint.X, pagePoint.Y)) continue;
+
+            // 命中：把这一行的页面矩形反算回控件坐标，作为选区高亮
+            double l = pageRect.Left + line.Left * zoom;
+            double t = pageRect.Top + line.Top * zoom;
+            double r = pageRect.Left + line.Right * zoom;
+            double b = pageRect.Top + line.Bottom * zoom;
+
+            var screenRect = new Rect(l, t, Math.Max(0, r - l), Math.Max(0, b - t));
+            if (screenRect.Width < 2 || screenRect.Height < 2) continue;
+
+            var sk = new SKRect(line.Left, line.Top, line.Right, line.Bottom);
+            string text;
+            try
+            {
+                text = _session.GetTextInPageRect(pageIndex, sk) ?? string.Empty;
+            }
+            catch
+            {
+                text = string.Empty;
+            }
+
+            _selectionRect = screenRect;
+            _selectedText = text;
+            return;
+        }
+    }
+
+    /// <summary>把当前选区文字送到剪贴板（通过 TextSelected 事件交给 View 层，由它拿到 TopLevel 的 Clipboard）。</summary>
+    private void CopySelectedText()
+    {
+        var text = _selectedText;
+        if (text.Length == 0)
+        {
+            // 还没框过就先按当前指针位置取一次，避免"右键没反应"
+            return;
+        }
+
+        TextSelected?.Invoke(text);
     }
 
     #endregion
@@ -537,8 +807,14 @@ public class PdfPageView : Control
         var s = _session;
         if (s is null) return;
 
-        // 用真实帧间隔推进动画：60Hz / 120Hz 屏、掉帧时速度都保持一致
+        // 老设备限帧：RequestAnimationFrame 会按屏幕刷新率回调（120Hz 屏就是每 8ms 一次），
+        // 而重绘一页的成本远高于 8ms。Lite 档把有效帧率压到 30fps，
+        // 未到间隔就什么都不做直接返回（动画速度靠真实时间差保证不变）。
         double now = Now();
+        double minInterval = PerfPolicy.MaxFrameRate > 0 ? 1000.0 / PerfPolicy.MaxFrameRate : 0;
+        if (minInterval > 0 && _lastFrameMs > 0 && now - _lastFrameMs < minInterval - 1) return;
+
+        // 用真实帧间隔推进动画：60Hz / 120Hz 屏、掉帧时速度都保持一致
         double deltaMs = Math.Clamp(now - _lastFrameMs, 1.0, 64.0);
         _lastFrameMs = now;
 
@@ -558,6 +834,10 @@ public class PdfPageView : Control
         }
 
         if (moved) InvalidateVisual();
+
+        // 书写过程中每一帧都会重建路径并淘汰旧对象；这里统一回收，
+        // 否则长时间连笔会让 SKPath 原生内存只增不减，老设备上越写越卡。
+        s.Renderer.DrainRetired();
     }
 
     #endregion
@@ -670,6 +950,18 @@ public class PdfPageView : Control
             || change.Property == CurrentToolProperty
             || change.Property == EraserSizeProperty)
         {
+            if (change.Property == CurrentToolProperty)
+            {
+                UpdateCursor();
+
+                // 换工具就等于放弃选区：留着一块蓝色方块会让人以为还能继续拖
+                if (CurrentTool != InkTool.Select)
+                {
+                    _selectionRect = null;
+                    _selectedText = string.Empty;
+                }
+            }
+
             InvalidateVisual();
         }
 
@@ -782,7 +1074,8 @@ public class PdfPageView : Control
             PenWidth: PenWidth,
             HighlighterColor: HighlighterColor,
             HighlighterWidth: HighlighterWidth,
-            Cursor: _cursor);
+            Cursor: _cursor,
+            Selection: _selecting ? SelectionRect() : _selectionRect);
     }
 
     /// <summary>
@@ -838,7 +1131,8 @@ public class PdfPageView : Control
         double PenWidth,
         uint HighlighterColor,
         double HighlighterWidth,
-        Point? Cursor);
+        Point? Cursor,
+        Rect? Selection);
 
     /// <summary>
     /// 自定义绘制指令：在渲染线程拿到 SKCanvas 直接画。
@@ -864,6 +1158,7 @@ public class PdfPageView : Control
             }
 
             h = HashCode.Combine(h, snapshot.Cursor, snapshot.Tool);
+            h = HashCode.Combine(h, snapshot.Selection);
             _hash = h;
         }
 
@@ -913,22 +1208,57 @@ public class PdfPageView : Control
                 DrawInk(canvas, page, rect);
             }
 
-            // ③ 笔尖大小指示圈（触屏没有系统光标，必须自绘反馈）
+            // ③ 选择文本：拖动中的虚线框
+            DrawSelection(canvas);
+
+            // ④ 笔尖大小指示圈（触屏没有系统光标，必须自绘反馈）
             DrawToolCursor(canvas, w, h);
 
             canvas.Restore();
         }
 
+        /// <summary>
+        /// 选择文本：拖动中的虚线框。
+        /// 用"亮底白边 + 暗底强调色"两层描边，任何护眼底色上都看得清。
+        /// </summary>
+        private void DrawSelection(SKCanvas canvas)
+        {
+            if (_s.Selection is not { } sel) return;
+            if (sel.Width < 1 || sel.Height < 1) return;
+
+            var r = new SKRect((float)sel.Left, (float)sel.Top, (float)sel.Right, (float)sel.Bottom);
+
+            using var fill = new SKPaint
+            {
+                Color = new SKColor(0x2F, 0x7C, 0xF6, 34),
+                IsAntialias = true,
+            };
+            canvas.DrawRect(r, fill);
+
+            using var stroke = new SKPaint
+            {
+                Style = SKPaintStyle.Stroke,
+                StrokeWidth = 1.5f,
+                Color = new SKColor(0x2F, 0x7C, 0xF6, 220),
+                IsAntialias = true,
+                PathEffect = SKPathEffect.CreateDash(new[] { 6f, 4f }, 0f),
+            };
+            canvas.DrawRect(r, stroke);
+        }
+
         /// <summary>纸张：投影 + 纸面。让每页"浮"在背景上，连续滚动时有明确分页感。</summary>
         private void DrawPaper(SKCanvas canvas, SKRect rect)
         {
-            using (var shadow = new SKPaint
-                   {
-                       Color = new SKColor(0, 0, 0, 34),
-                       IsAntialias = true,
-                       ImageFilter = SKImageFilter.CreateBlur(9f, 9f),
-                   })
+            // 投影要开一次 9×9 高斯模糊（每页一次），是老设备上最贵的一笔。
+            // 性能档位为 Lite 时直接跳过：纸面本身不透明，视觉上只差一点点。
+            if (PerfPolicy.PaperShadow)
             {
+                using var shadow = new SKPaint
+                {
+                    Color = new SKColor(0, 0, 0, 34),
+                    IsAntialias = true,
+                    ImageFilter = SKImageFilter.CreateBlur(9f, 9f),
+                };
                 canvas.DrawRoundRect(
                     new SKRect(rect.Left + 2, rect.Top + 5, rect.Right + 2, rect.Bottom + 6),
                     3, 3, shadow);
@@ -940,26 +1270,33 @@ public class PdfPageView : Control
 
         private void DrawContent(SKCanvas canvas, PageDrawInfo page, SKRect rect)
         {
-            float q = PageBitmapCache.QuantizeScale(_s.Zoom * Math.Max(_s.Scaling, 0.5f));
+            // 需求的光栅倍率 = 缩放 × DPI；上限由性能档位决定：
+            // Lite 档封顶 3.0 —— 再高的倍率在老显卡上只会白白多占几十 MB 显存，
+            // 肉眼几乎看不出差别（屏幕本身也放不下那么多像素）。
+            float wanted = _s.Zoom * Math.Max(_s.Scaling, 0.5f);
+            float capped = Math.Min(wanted, PerfPolicy.MaxRasterScale);
+            float q = PageBitmapCache.QuantizeScale(capped);
             var cache = _s.Session.Cache;
-            var bitmap = cache.TryGet(page.Index, q) ?? cache.TryGetClosest(page.Index, q);
 
             canvas.Save();
             canvas.ClipRect(rect);
 
-            if (bitmap is not { IsEmpty: false })
+            // 直接取缓存里的 SKImage（只建一次），不要再 FromBitmap —— 那会每帧复制一份快照
+            var img = cache.TryGetImage(page.Index, q);
+            if (img is null)
             {
                 DrawSkeleton(canvas, rect);
                 canvas.Restore();
                 return;
             }
-
-            using var img = SKImage.FromBitmap(bitmap);
             using var paint = new SKPaint
             {
                 IsAntialias = true,
-                // 缩小时用高质量（文字不糊），放大时用中等（避免过度锐化产生振铃）
-                FilterQuality = _s.Zoom < 1f ? SKFilterQuality.High : SKFilterQuality.Medium,
+                // 缩小时用高质量（文字不糊），放大时用中等（避免过度锐化产生振铃）。
+                // Lite 档一律用 Low：把每帧的双三次重采样降成双线性，滚动明显更跟手。
+                FilterQuality = !PerfPolicy.HighQualityWhenSmall
+                    ? SKFilterQuality.Low
+                    : (_s.Zoom < 1f ? SKFilterQuality.High : SKFilterQuality.Medium),
             };
 
             if (_s.Night) paint.ColorFilter = NightFilter;
@@ -983,12 +1320,20 @@ public class PdfPageView : Control
                 page.TextRects.Count,
                 page.Strokes.Count);
 
-            page.Layer.Ensure(key, page.SizePt, page.Strokes, page.TextRects, renderer, Math.Max(_s.Scaling, 0.5f));
+            page.Layer.Ensure(key, page.SizePt, page.Strokes, page.TextRects, renderer,
+                Math.Min(Math.Max(_s.Scaling, 0.5f), PerfPolicy.InkLayerScaleCap));
 
-            if (page.Layer.Layer is { } layer)
+            if (page.Layer.Image is { } layerImage)
             {
-                using var layerImage = SKImage.FromBitmap(layer);
-                canvas.DrawImage(layerImage, rect, new SKPaint { FilterQuality = SKFilterQuality.Medium });
+                // Lite 档用双线性：墨迹层本身就是按页面分辨率烘焙的，
+                // 贴回时再走高质量过滤只是白白多花每帧的采样时间。
+                using var inkPaint = new SKPaint
+                {
+                    FilterQuality = PerfPolicy.HighQualityWhenSmall
+                        ? SKFilterQuality.Medium
+                        : SKFilterQuality.Low,
+                };
+                canvas.DrawImage(layerImage, rect, inkPaint);
             }
 
             // ⑤ 正在书写的那一笔：直接画在它所属的页上，保证"落笔即见"
