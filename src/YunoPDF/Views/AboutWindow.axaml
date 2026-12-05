@@ -1,14 +1,15 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:YunoPDF.ViewModels"
+        xmlns:loc="using:YunoPDF.Localization"
         x:Class="YunoPDF.Views.AboutWindow"
         x:DataType="vm:AboutViewModel"
-        Title="关于 YunoPDF"
+        Title="{Binding [about.window], Source={x:Static loc:Loc.Proxy}}"
         Width="860" Height="720"
         MinWidth="720" MinHeight="560"
         WindowStartupLocation="CenterOwner"
         Background="Transparent"
-        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        TransparencyLevelHint="Transparent"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1"
@@ -35,20 +36,20 @@
 
       <!-- 内容：三段式 -->
       <TabControl Grid.Row="1" Name="Tabs" Padding="0">
-        <TabItem Header="功能与许可">
+        <TabItem Header="{Binding [about.tabFeatures], Source={x:Static loc:Loc.Proxy}}">
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,10,8,0">
             <StackPanel Spacing="20">
 
               <StackPanel Spacing="8">
-                <TextBlock Classes="title" Text="它做了什么" FontSize="16" />
+                <TextBlock Classes="title" Text="{Binding [about.what], Source={x:Static loc:Loc.Proxy}}" FontSize="16" />
                 <TextBlock Classes="body" Text="{Binding FeatureSummary}" />
               </StackPanel>
 
               <StackPanel Spacing="8">
-                <TextBlock Classes="title" Text="核心开源组件" FontSize="16" />
+                <TextBlock Classes="title" Text="{Binding [about.coreOss], Source={x:Static loc:Loc.Proxy}}" FontSize="16" />
                 <ItemsControl ItemsSource="{Binding Direct}">
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:OpenSourceComponent">
+                    <DataTemplate x:DataType="vm:OssItemViewModel">
                       <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="14"
                               Padding="16,12" Margin="0,0,0,8">
                         <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto">
@@ -81,10 +82,10 @@
               </StackPanel>
 
               <StackPanel Spacing="8">
-                <TextBlock Classes="title" Text="运行时与系统字体" FontSize="16" />
+                <TextBlock Classes="title" Text="{Binding [about.runtime], Source={x:Static loc:Loc.Proxy}}" FontSize="16" />
                 <ItemsControl ItemsSource="{Binding Runtime}">
                   <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="vm:OpenSourceComponent">
+                    <DataTemplate x:DataType="vm:OssItemViewModel">
                       <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="12"
                               Padding="14,10" Margin="0,0,0,6">
                         <StackPanel Spacing="3">
@@ -102,19 +103,19 @@
               </StackPanel>
 
               <TextBlock Classes="body" FontSize="11.5" Opacity="0.68"
-                         Text="完整许可文本内嵌于程序本身：单文件发布时首次运行释放到 %LOCALAPPDATA%\YunoPDF\，也可点下方按钮直接打开。若发现遗漏，请提 Issue。" />
+                         Text="{Binding [about.licenseNote], Source={x:Static loc:Loc.Proxy}}" />
             </StackPanel>
           </ScrollViewer>
         </TabItem>
 
-        <TabItem Header="为什么选 PDFium">
+        <TabItem Header="{Binding [about.tabWhy], Source={x:Static loc:Loc.Proxy}}">
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,10,8,0">
             <StackPanel Spacing="14">
               <TextBlock Classes="body" Text="{Binding BackendRationale}" />
-              <TextBlock Classes="title" Text="被评估但未采用" FontSize="16" />
+              <TextBlock Classes="title" Text="{Binding [about.rejected], Source={x:Static loc:Loc.Proxy}}" FontSize="16" />
               <ItemsControl ItemsSource="{Binding Alternatives}">
                 <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="vm:OpenSourceComponent">
+                  <DataTemplate x:DataType="vm:OssItemViewModel">
                     <Border Background="{DynamicResource HoverFillBrush}" CornerRadius="12"
                             Padding="14,10" Margin="0,0,0,6">
                       <Grid ColumnDefinitions="*,Auto">
@@ -133,12 +134,12 @@
           </ScrollViewer>
         </TabItem>
 
-        <TabItem Header="快捷键与手势">
+        <TabItem Header="{Binding [about.tabGestures], Source={x:Static loc:Loc.Proxy}}">
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,10,8,0">
             <StackPanel Spacing="10">
-              <TextBlock Classes="title" Text="触屏" FontSize="16" />
+              <TextBlock Classes="title" Text="{Binding [about.touch], Source={x:Static loc:Loc.Proxy}}" FontSize="16" />
               <TextBlock Classes="body" Text="{Binding TouchCheatsheet}" />
-              <TextBlock Classes="title" Text="鼠标 / 键盘" FontSize="16" Margin="0,10,0,0" />
+              <TextBlock Classes="title" Text="{Binding [about.mouse], Source={x:Static loc:Loc.Proxy}}" FontSize="16" Margin="0,10,0,0" />
               <TextBlock Classes="body" Text="{Binding InputCheatsheet}" />
             </StackPanel>
           </ScrollViewer>
@@ -149,14 +150,17 @@
       <Grid Grid.Row="2" ColumnDefinitions="*,Auto,Auto,Auto" Margin="0,14,0,0">
         <TextBlock VerticalAlignment="Center" Classes="label" FontSize="11" Opacity="0.55"
                    Text="{Binding RuntimeLine}" />
-        <Button Grid.Column="1" Name="NoticesButton" Content="第三方许可全文" MinHeight="44"
+        <Button Grid.Column="1" Name="NoticesButton" MinHeight="44"
                 Padding="16,0" CornerRadius="12" Margin="0,0,8,0"
                 Background="{DynamicResource HoverFillBrush}" FontSize="12.5"
-                ToolTip.Tip="THIRD-PARTY-NOTICES.txt（单文件发布时从内嵌资源释放后打开）" />
-        <Button Grid.Column="2" Name="LicenseButton" Content="应用许可" MinHeight="44"
+                Content="{Binding [about.notices], Source={x:Static loc:Loc.Proxy}}"
+                ToolTip.Tip="{Binding [about.noticesTip], Source={x:Static loc:Loc.Proxy}}" />
+        <Button Grid.Column="2" Name="LicenseButton" MinHeight="44"
                 Padding="16,0" CornerRadius="12" Margin="0,0,8,0"
-                Background="{DynamicResource HoverFillBrush}" FontSize="12.5" />
-        <Button Grid.Column="3" Name="CloseButton2" Content="关闭" MinHeight="44" MinWidth="92"
+                Background="{DynamicResource HoverFillBrush}" FontSize="12.5"
+                Content="{Binding [about.licenseBtn], Source={x:Static loc:Loc.Proxy}}" />
+        <Button Grid.Column="3" Name="CloseButton2" MinHeight="44" MinWidth="92"
+                Content="{Binding [about.close], Source={x:Static loc:Loc.Proxy}}"
                 Padding="20,0" CornerRadius="12" Background="{DynamicResource AccentBrush}"
                 Foreground="White" FontSize="13" />
       </Grid>
