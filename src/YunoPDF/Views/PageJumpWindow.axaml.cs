@@ -39,6 +39,7 @@ public partial class PageJumpWindow : Window
         PrevToggle.Click += (_, _) => TogglePrev();
 
         KeyDown += OnKeyDown;
+        PopupChrome.Attach(this);
     }
 
     private void BuildKeypad()
