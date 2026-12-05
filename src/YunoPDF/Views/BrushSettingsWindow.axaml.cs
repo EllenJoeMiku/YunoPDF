@@ -82,6 +82,7 @@ public partial class BrushSettingsWindow : Window
 
         WireEvents();
         UpdatePreview();
+        PopupChrome.Attach(this);
     }
 
     private void WireEvents()
