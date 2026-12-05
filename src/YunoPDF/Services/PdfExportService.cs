@@ -2,6 +2,7 @@ using Avalonia.Platform.Storage;
 using SkiaSharp;
 using YunoPDF.Ink;
 using YunoPDF.Rendering;
+using YunoPDF.Localization;
 
 namespace YunoPDF.Services;
 
@@ -41,7 +42,7 @@ public static class PdfExportService
             }
 
             if (total == 0)
-                return new Result(false, null, "当前文档还没有任何笔迹，无需另存。", 0);
+                return new Result(false, null, Localization.Loc.T("export.noInk"), 0);
 
             // 矢量导出（PDFium）。其它后端会抛 NotSupportedException，走栅格回退。
             byte[] bytes;
@@ -61,11 +62,11 @@ public static class PdfExportService
 
             double sizeKb = bytes.Length / 1024.0;
             return new Result(true, targetPath,
-                $"已导出 {total} 条笔迹到 {Path.GetFileName(targetPath)}（{sizeKb:0} KB）", total);
+                Localization.Loc.F("export.done", total, Path.GetFileName(targetPath), sizeKb), total);
         }
         catch (Exception ex)
         {
-            return new Result(false, null, $"导出失败：{ex.Message}", 0);
+            return new Result(false, null, Localization.Loc.F("export.failed", ex.Message), 0);
         }
     }
 
@@ -119,7 +120,7 @@ public static class PdfExportService
     {
         var stem = Path.GetFileNameWithoutExtension(session.FilePath);
         var dir = Path.GetDirectoryName(session.FilePath) ?? string.Empty;
-        return Path.Combine(dir, $"{stem}（带批注）.pdf");
+        return Path.Combine(dir, $"{stem}{Localization.Loc.T("export.suffix")}.pdf");
     }
 
     /// <summary>弹出系统保存对话框并导出。</summary>
@@ -127,18 +128,18 @@ public static class PdfExportService
     {
         var file = await storage.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "另存为带笔迹的 PDF",
+            Title = Localization.Loc.T("export.title"),
             SuggestedFileName = Path.GetFileName(SuggestFileName(session)),
             DefaultExtension = "pdf",
             ShowOverwritePrompt = true,
             FileTypeChoices = new[]
             {
-                new FilePickerFileType("PDF 文档") { Patterns = new[] { "*.pdf" }, MimeTypes = new[] { "application/pdf" } },
+                new FilePickerFileType(Localization.Loc.T("export.pdfType")) { Patterns = new[] { "*.pdf" }, MimeTypes = new[] { "application/pdf" } },
             },
         });
 
         if (file is null)
-            return new Result(false, null, "已取消。", 0);
+            return new Result(false, null, Localization.Loc.T("export.cancelled"), 0);
 
         return await SaveAnnotatedAsync(session, file.Path.LocalPath);
     }
