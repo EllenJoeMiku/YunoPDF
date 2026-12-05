@@ -1,12 +1,13 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:YunoPDF.Localization"
         x:Class="YunoPDF.Views.MoreMenuWindow"
-        Title="更多"
+        Title="More"
         Width="320" Height="440"
         CanResize="False"
         WindowStartupLocation="CenterOwner"
         Background="Transparent"
-        TransparencyLevelHint="AcrylicBlur,Blur,None"
+        TransparencyLevelHint="Transparent"
         ExtendClientAreaToDecorationsHint="True"
         ExtendClientAreaChromeHints="NoChrome"
         ExtendClientAreaTitleBarHeightHint="-1"
@@ -15,14 +16,23 @@
 
   <Border Classes="popover" CornerRadius="22" Margin="10">
     <StackPanel Spacing="4">
-      <TextBlock Classes="title" Text="更多" FontSize="17" Margin="6,2,0,10" />
+      <!-- 标题行：左侧标题 + 右上角关闭按钮 -->
+      <Grid ColumnDefinitions="*,Auto" Margin="6,0,0,6">
+        <TextBlock Classes="title" Text="{Binding [more.title], Source={x:Static loc:Loc.Proxy}}"
+                   FontSize="17" VerticalAlignment="Center" />
+        <Button Grid.Column="1" Name="CloseButton" Classes="tool" Width="44" Height="44"
+                MinWidth="44" MinHeight="44" Padding="0"
+                ToolTip.Tip="{Binding [about.close], Source={x:Static loc:Loc.Proxy}}">
+          <TextBlock Classes="glyph" Text="&#xE711;" FontSize="14" />
+        </Button>
+      </Grid>
 
       <Button Name="SavePdfButton" Classes="menuitem">
         <StackPanel Orientation="Horizontal" Spacing="14">
           <TextBlock Classes="glyph" Text="&#xE78C;" FontSize="17" VerticalAlignment="Center" />
           <StackPanel Spacing="2">
-            <TextBlock Text="另存为带笔迹的 PDF" FontSize="13.5" />
-            <TextBlock Text="把当前所有批注烧录进新文件" FontSize="11" Opacity="0.6" />
+            <TextBlock Text="{Binding [more.save], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" />
+            <TextBlock Text="{Binding [more.saveSub], Source={x:Static loc:Loc.Proxy}}" FontSize="11" Opacity="0.6" />
           </StackPanel>
         </StackPanel>
       </Button>
@@ -30,21 +40,38 @@
       <Button Name="OpenButton" Classes="menuitem">
         <StackPanel Orientation="Horizontal" Spacing="14">
           <TextBlock Classes="glyph" Text="&#xE8E5;" FontSize="17" />
-          <TextBlock Text="打开其他 PDF" FontSize="13.5" VerticalAlignment="Center" />
-        </StackPanel>
-      </Button>
-
-      <Button Name="UndoButton" Classes="menuitem">
-        <StackPanel Orientation="Horizontal" Spacing="14">
-          <TextBlock Classes="glyph" Text="&#xE7A7;" FontSize="17" />
-          <TextBlock Text="撤销上一笔" FontSize="13.5" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding [more.open], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
 
       <Button Name="ClearPageButton" Classes="menuitem">
         <StackPanel Orientation="Horizontal" Spacing="14">
           <TextBlock Classes="glyph" Text="&#xE74D;" FontSize="17" />
-          <TextBlock Text="清除本页批注" FontSize="13.5" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding [more.clearPage], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+
+      <Rectangle Classes="divider" Height="1" Margin="6,8" />
+
+      <!-- 语言：显示当前生效语言，点开可手动切换（默认跟随系统） -->
+      <Button Name="LanguageButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE774;" FontSize="17" />
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding [more.language], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" />
+            <TextBlock Name="LanguageValue" FontSize="11" Opacity="0.6" />
+          </StackPanel>
+        </StackPanel>
+      </Button>
+
+      <!-- 性能档位：自动 / 完整 / 精简（老设备友好） -->
+      <Button Name="PerformanceButton" Classes="menuitem">
+        <StackPanel Orientation="Horizontal" Spacing="14">
+          <TextBlock Classes="glyph" Text="&#xE9D9;" FontSize="17" />
+          <StackPanel Spacing="2">
+            <TextBlock Text="{Binding [more.performance], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" />
+            <TextBlock Name="PerformanceValue" FontSize="11" Opacity="0.6" />
+          </StackPanel>
         </StackPanel>
       </Button>
 
@@ -54,8 +81,8 @@
         <StackPanel Orientation="Horizontal" Spacing="14">
           <TextBlock Classes="glyph" Text="&#xE946;" FontSize="17" />
           <StackPanel Spacing="2">
-            <TextBlock Text="关于 YunoPDF" FontSize="13.5" />
-            <TextBlock Text="开源组件与许可" FontSize="11" Opacity="0.6" />
+            <TextBlock Text="{Binding [more.about], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" />
+            <TextBlock Text="{Binding [more.aboutSub], Source={x:Static loc:Loc.Proxy}}" FontSize="11" Opacity="0.6" />
           </StackPanel>
         </StackPanel>
       </Button>
@@ -63,7 +90,7 @@
       <Button Name="DefaultAppButton" Classes="menuitem">
         <StackPanel Orientation="Horizontal" Spacing="14">
           <TextBlock Classes="glyph" Text="&#xE8A7;" FontSize="17" />
-          <TextBlock Text="设为默认 PDF 阅读器…" FontSize="13.5" VerticalAlignment="Center" />
+          <TextBlock Text="{Binding [more.defaultApp], Source={x:Static loc:Loc.Proxy}}" FontSize="13.5" VerticalAlignment="Center" />
         </StackPanel>
       </Button>
     </StackPanel>
